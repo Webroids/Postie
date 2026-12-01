@@ -148,7 +148,7 @@ struct ChatSuggestionPromptTests {
         let prompt = ChatSuggestionPrompt.prompt(bubbles, name: "James")
         #expect(!prompt.contains("Message 2\n"))
         #expect(prompt.hasPrefix("James: Message 3"))
-        #expect(prompt.hasSuffix("User: Message 10"))
+        #expect(prompt.contains("User: Message 10\n\nLanguage: Write in"))
         #expect(prompt.contains("James: Message 9"))
     }
 }

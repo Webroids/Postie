@@ -11,19 +11,19 @@ struct ClaudeWriterTests {
         #expect(prompt.contains("Email being answered:\nHi Alex,\n\nThe first version is ready."))
         #expect(!prompt.contains("Maya\n") || !prompt.contains("-- "))
         #expect(prompt.contains("The user's draft is empty."))
-        #expect(prompt.hasSuffix("Task: Write the email. What it should say: thank her, notes attached"))
+        #expect(prompt.contains("Task: Write the email. What it should say: thank her, notes attached\n\nLanguage: Write in English."))
     }
 
     @Test func actionsWorkOnTheDraft() throws {
         let prompt = try #require(ClaudeWriter.prompt(instruction: "", action: .shorter, draft: "Hi Maya, long text", replyingTo: ""))
         #expect(!prompt.contains("Email being answered"))
         #expect(prompt.contains("The user's draft:\nHi Maya, long text"))
-        #expect(prompt.hasSuffix("Task: " + ClaudeWriter.Action.shorter.instruction))
+        #expect(prompt.contains("Task: " + ClaudeWriter.Action.shorter.instruction))
     }
 
     @Test func actionAndInstructionTogether() throws {
         let prompt = try #require(ClaudeWriter.prompt(instruction: "mention Friday", action: .formal, draft: "Hi", replyingTo: ""))
-        #expect(prompt.hasSuffix("Task: \(ClaudeWriter.Action.formal.instruction) Rewrite the draft. What the user wants: mention Friday"))
+        #expect(prompt.contains("Task: \(ClaudeWriter.Action.formal.instruction) Rewrite the draft. What the user wants: mention Friday"))
     }
 
     @Test func nothingToDo() {
@@ -33,6 +33,31 @@ struct ClaudeWriterTests {
 
     @Test func textBecomesEditorMarkup() {
         #expect(ClaudeWriter.html(for: "Hi Maya,\n\nThanks <3\n") == "<div>Hi Maya,</div><div><br></div><div>Thanks &lt;3</div><div><br></div>")
+    }
+}
+
+@Suite("Answer language")
+struct ClaudeLanguageTests {
+    @Test func followsTheText() {
+        #expect(ClaudeLanguage.instruction(for: ["Hast du am Donnerstag um 10 Zeit für einen Kaffee?"], region: "DE") == "Write in German.")
+        #expect(ClaudeLanguage.instruction(for: ["Est-ce que tu es libre jeudi pour un café ?"], region: "CH") == "Write in French.")
+        #expect(ClaudeLanguage.instruction(for: ["Could we move the meeting to Friday afternoon?"], region: "CH") == "Write in English.")
+    }
+
+    @Test func swissMacsGetSwissSpelling() {
+        #expect(ClaudeLanguage.instruction(for: ["Muss ich hier etwas unternehmen? Liebe Grüsse"], region: "CH")
+                == "Write in Swiss Standard German (Swiss spelling: ss, never ß).")
+    }
+
+    @Test func firstClearTextWins() {
+        // An empty draft falls through to the email being answered.
+        #expect(ClaudeLanguage.instruction(for: ["", "Bonjour Samuel, merci pour ton message d'hier soir."], region: "CH") == "Write in French.")
+    }
+
+    @Test func unclearTextFallsBackToTheMacsLanguage() {
+        #expect(ClaudeLanguage.instruction(for: ["ok?", ""], region: "CH", preferredLanguages: ["de-CH"])
+                == "Write in Swiss Standard German (Swiss spelling: ss, never ß).")
+        #expect(ClaudeLanguage.instruction(for: ["👍"], region: "US", preferredLanguages: ["en-US"]) == "Write in English.")
     }
 }
 
