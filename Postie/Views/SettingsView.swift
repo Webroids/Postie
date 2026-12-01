@@ -17,6 +17,9 @@ struct SettingsView: View {
             Tab("Accounts", systemImage: "person.crop.circle") {
                 AccountSettings(hub: hub)
             }
+            Tab("Claude", systemImage: "sparkle") {
+                ClaudeSettingsView(accounts: hub.accounts)
+            }
         }
         .scenePadding()
         .frame(width: 520, height: 340)
