@@ -25,7 +25,12 @@ struct LanesRootView: View {
 
     init(hub: MailHub, categories: CategoryDirectory? = nil, previewScreen: String? = nil) {
         self.previewScreen = previewScreen
+        #if DEBUG
+        // The benchmark opens real mail; it must never mark any of it as read.
+        let model = LanesBenchmark.isOn ? InboxModel(hub: hub, autoReadDelay: { throw CancellationError() }) : InboxModel(hub: hub)
+        #else
         let model = InboxModel(hub: hub)
+        #endif
         // Lanes opens no conversation by itself; the reader slides in only on a click.
         model.select(nil)
         _model = State(initialValue: model)
@@ -74,12 +79,16 @@ struct LanesRootView: View {
             state.composer = draft
             model.composer = nil
         }
+        .task { EmailWebViewPool.shared.warmUp() }
         .task(id: MailboxRequest(mailbox: hub.mailbox, accounts: hub.sessions.map(\.id))) {
             await hub.refresh()
         }
         .task(id: hub.sessions.map(\.id)) {
             await state.categories.load(accountIDs: hub.sessions.map(\.id))
             showPreviewScreen()
+            #if DEBUG
+            if LanesBenchmark.isOn { await LanesBenchmark.run(state) }
+            #endif
         }
         .task(id: model.searchRequest) {
             guard model.applySearch() else { return }
@@ -117,7 +126,7 @@ struct LanesRootView: View {
         } message: {
             Text(model.draftError ?? "")
         }
-        .animation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.08), value: state.slot.isOpen)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: state.slot.isOpen)
     }
 }
 

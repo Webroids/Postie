@@ -270,7 +270,8 @@ struct EmailHTMLWebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> EmailWebView {
-        let view = EmailWebView(frame: .zero, configuration: EmailHTMLPolicy.configuration())
+        // A prepared view, so WebKit is already running when a message opens.
+        let view = EmailWebViewPool.shared.take()
         view.navigationDelegate = context.coordinator
         view.setAccessibilityLabel(String(localized: "HTML email body", comment: "Accessibility label for the web view showing a formatted email"))
         view.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -365,6 +366,9 @@ struct EmailHTMLWebView: NSViewRepresentable {
             guard height.isFinite, height >= 0 else { return }
             (message.webView as? EmailWebView)?.scrollsVertically = height > EmailHTMLPolicy.maximumHeight
             heightChanged?(min(max(24, height), EmailHTMLPolicy.maximumHeight))
+            #if DEBUG
+            NotificationCenter.default.post(name: .postieEmailLaidOut, object: nil)
+            #endif
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,

@@ -250,6 +250,7 @@ struct LaneListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .prefetchOnHover(hub, item.key)
         .contextMenu { LaneContextMenu(state: state, item: item) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)

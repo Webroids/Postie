@@ -67,7 +67,8 @@ final class AccountSession: Identifiable {
 
     /// How long to wait between refreshes: two minutes while Postie is the app in front, five otherwise.
     /// Coming back to the window refreshes at once, so the wait only matters while it is not being looked at.
-    static func defaultInterval() -> Duration { NSApplication.shared.isActive ? .seconds(120) : .seconds(300) }
+    // Checking Gmail's history for changes is cheap, so new mail can appear within half a minute.
+    static func defaultInterval() -> Duration { NSApplication.shared.isActive ? .seconds(30) : .seconds(300) }
 
     /// Refreshes now and then, for as long as the session lives.
     func startSyncing(interval: @escaping @MainActor () -> Duration = AccountSession.defaultInterval) {
@@ -654,6 +655,12 @@ final class MailHub {
     }
 
     /// Opens a conversation in its account and closes whatever another account had open.
+    /// Starts downloading a conversation the user is likely to open next.
+    func prefetch(_ key: ConversationKey) {
+        guard mailbox != .outbox || isSearchActive, localDraft(for: key) == nil else { return }
+        session(for: key.accountID)?.reader.prefetch(key.threadID)
+    }
+
     func select(_ key: ConversationKey?) async {
         let queued = mailbox == .outbox && !isSearchActive
         for session in sessions where queued || session.id != key?.accountID { await session.reader.select(nil) }

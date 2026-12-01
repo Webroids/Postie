@@ -614,7 +614,16 @@ final class GmailReaderStore {
 
     /// Downloads the newest unread-from-network bodies in the background so opening them is instant.
     /// Cancelled with the folder; the selected thread's own load is never held up by it.
-    private func prefetchBodies(limit: Int = 15, concurrency: Int = 3) {
+    /// Downloads one conversation's bodies ahead of a likely click (the pointer rests on it).
+    func prefetch(_ id: String) {
+        guard let cache, selectedConversation?.id != id,
+              conversations.first(where: { $0.id == id })?.messages.allSatisfy(\.bodyLoaded) != true else { return }
+        let api = api
+        Task { await Self.prefetch(id, api: api, cache: cache) }
+    }
+
+    // 40: the Overview shows up to five cards in each of several lanes, not just the newest few.
+    private func prefetchBodies(limit: Int = 40, concurrency: Int = 3) {
         guard let cache else { return }
         prefetchTask?.cancel()
         let ids = conversations.prefix(limit).filter { !$0.messages.allSatisfy(\.bodyLoaded) }.map(\.id)

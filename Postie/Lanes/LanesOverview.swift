@@ -189,9 +189,34 @@ struct LaneCard: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
+        .prefetchOnHover(state.hub, item.key)
         .contextMenu { LaneContextMenu(state: state, item: item) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+extension View {
+    /// Downloads the conversation once the pointer has rested on it briefly, so the click opens it at once.
+    func prefetchOnHover(_ hub: MailHub, _ key: ConversationKey) -> some View {
+        modifier(PrefetchOnHover(hub: hub, key: key))
+    }
+}
+
+private struct PrefetchOnHover: ViewModifier {
+    let hub: MailHub
+    let key: ConversationKey
+    @State private var isHovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { isHovering = $0 }
+            .task(id: isHovering) {
+                guard isHovering else { return }
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled else { return }
+                hub.prefetch(key)
+            }
     }
 }
 
