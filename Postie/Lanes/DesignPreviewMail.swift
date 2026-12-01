@@ -116,10 +116,20 @@ final class DesignPreviewMail: GmailSyncReading, GmailMutating, GmailSearching {
             earlier("lea-4", "Samuel Reutimann", "samuel@webroids.com", at(1, 7, 10), "Hallo Frau Brunner\n\nHier die erste Version der Offerte.\n\nLiebe Grüsse\nSamuel"),
             latest,
         ]))
+        // Outlook style: a Latin-1 charset tag and hard-coded black text, as real Outlook mail has.
+        var david = make("david", w, "David Schmid", "d.schmid@schmid-ag.ch", "Re: Wartungsvertrag", "Unterschrieben zurück, siehe Anhang.", at(3, 10, 0), "L_clients")
+        var davidMessage = david.conversation.messages[0]
+        davidMessage.htmlBody = "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-8859-1\"></head><body>"
+            + "<div style=\"font-family: Aptos, Arial; font-size: 12pt; color: rgb(0, 0, 0);\">Könntest du mir nochmals einen Link senden?</div>"
+            + "<div style=\"font-size: 12pt; color: rgb(0, 0, 0);\"><br>Grüsse<br>David</div>"
+            + "<div class=\"MsoNormal\" style=\"font-size: 11pt; color: black;\"><b>Schmid AG</b><br>Bahnhofstrasse 9</div>"
+            + "<table style=\"background-color: rgb(15, 15, 15); border-radius: 22px;\"><tr><td style=\"padding: 20px; color: rgb(240, 240, 240);\">Dunkle Signatur bleibt dunkel</td></tr></table>"
+            + "</body></html>"
+        david = Sample(account: w, conversation: GmailConversation(id: "david", subject: david.conversation.subject, messages: [davidMessage]))
         return [
             lea,
+            david,
             make("thomas", w, "Thomas Gerber", "thomas@gerber-holzbau.ch", "Feedback zur Startseite", "Zwei kleine Punkte zum Hero-Bereich: das Bild etwas heller und der Button …", at(1, 16, 2), "L_clients", unread: true),
-            make("david", w, "David Schmid", "d.schmid@schmid-ag.ch", "Re: Wartungsvertrag", "Unterschrieben zurück, siehe Anhang.", at(3, 10, 0), "L_clients"),
             make("claudia", w, "Claudia Kunz", "claudia@kunz-physio.ch", "Texte für Über uns", "Anbei die finalen Texte als Word.", at(4, 9, 30), "L_clients"),
             make("jonas1", w, "Jonas Frey", "jonas@frey-design.ch", "Re: Angebot Hosting", "Passt so, bitte aufschalten.", at(5, 14, 0), "L_clients"),
             make("marco", c, "Marco Steiner", "marco@steiner-events.ch", "Shooting am 9. Dezember", "Passt für uns. Wo können wir parkieren?", at(0, 7, 55), "L_projects", unread: true),

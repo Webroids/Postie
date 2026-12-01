@@ -90,9 +90,16 @@ enum EmailHTMLPolicy {
         return configuration
     }
 
+    /// The email's own charset declarations. The body is already decoded text; left in, WebKit re-reads
+    /// the UTF-8 page in the declared charset ("Ã¶" instead of "ö") when an email says iso-8859-1.
+    static func removingCharsetDeclarations(_ html: String) -> String {
+        html.replacingOccurrences(of: #"(?i)<meta\b[^>]*charset[^>]*>"#, with: "", options: .regularExpression)
+    }
+
     static func document(_ html: String, dark: Bool, textScale: Double = 1) -> String {
+        let html = removingCharsetDeclarations(html)
         // The restrictive CSP precedes all untrusted markup; later policies cannot relax it.
-        """
+        return """
         <!doctype html><html><head><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="\(csp)">
         <meta http-equiv="x-dns-prefetch-control" content="off">
@@ -100,7 +107,7 @@ enum EmailHTMLPolicy {
         <style>
         :root { color-scheme: \(dark ? "dark" : "light"); --postie-text-scale: \(textScale); }
         body { display: flow-root; margin: 0; padding: 0; font: 13px -apple-system, sans-serif;
-               line-height: 1.5; color: CanvasText; background-color: Canvas; overflow-wrap: anywhere; }
+               line-height: 1.5; color: CanvasText; background-color: transparent; overflow-wrap: anywhere; }
         img, table { max-width: 100%; }
         img { height: auto; }
         pre { white-space: pre-wrap; }
@@ -221,6 +228,37 @@ enum EmailHTMLPolicy {
                 });
             }
         }
+        // Dark mode: many emails (Outlook especially) hard-code black text without a background, which
+        // would sit on the dark page. Such text becomes the page's text colour. Text on a background the
+        // email sets itself (a coloured box, a dark signature) keeps its colours.
+        if (getComputedStyle(root).colorScheme.includes('dark')) {
+            const luminance = color => {
+                const match = color.match(/rgba?\\(([^)]+)\\)/);
+                if (!match) { return 1; }
+                const [r, g, b, a = 1] = match[1].split(/[ ,\\/]+/).filter(Boolean).map(Number);
+                if (a === 0) { return 1; }
+                const channel = value => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+                return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+            };
+            const painted = new Map();
+            const hasOwnBackground = element => {
+                for (let node = element; node && node !== document.body && node !== root; node = node.parentElement) {
+                    if (painted.has(node)) { return painted.get(node); }
+                    const style = getComputedStyle(node);
+                    const background = style.backgroundColor.match(/rgba?\\(([^)]+)\\)/);
+                    const alpha = background ? Number((background[1].split(/[ ,\\/]+/).filter(Boolean)[3]) ?? 1) : 0;
+                    if (alpha > 0 || style.backgroundImage !== 'none') { painted.set(node, true); return true; }
+                }
+                return false;
+            };
+            for (const element of document.body.querySelectorAll('*')) {
+                if (element.closest('a')) { continue; }
+                const style = getComputedStyle(element);
+                if (luminance(style.color) < 0.2 && !hasOwnBackground(element)) {
+                    element.style.setProperty('color', 'CanvasText', 'important');
+                }
+            }
+        }
         // Snapshot every computed size before changing any ancestor: inherited/em sizes must
         // scale once, not compound. Keep the original inline declarations for an exact reset.
         const textStyles = Array.from(document.querySelectorAll('body, body *')).map(element => {
@@ -291,7 +329,7 @@ struct EmailHTMLWebView: NSViewRepresentable {
         // Compare the inputs: building the document string for a large email on every update just to compare it is wasteful.
         guard html != coordinator.html || dark != coordinator.dark else { return }
         view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        view.underPageBackgroundColor = .textBackgroundColor
+        view.underPageBackgroundColor = .clear
         coordinator.load(html: html, dark: dark, in: view)
     }
 

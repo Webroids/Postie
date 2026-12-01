@@ -300,6 +300,9 @@ private extension LanesRootView {
         case "reader":
             state.choose(category: .clients)
             if let first { state.open(first.key) }
+        case "outlook":
+            state.choose(category: .clients)
+            if let david = hub.conversations.first(where: { $0.key.threadID == "david" }) { state.open(david.key) }
         case "chat":
             state.choose(category: .clients)
             if let first {

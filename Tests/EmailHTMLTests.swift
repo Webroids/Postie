@@ -229,6 +229,35 @@ struct EmailHTMLTests {
         #expect((again["text"] as? String)?.contains("Earlier text") == false)
     }
 
+    @Test("An email's own charset declaration does not garble its already decoded text")
+    func charsetDeclarationIsIgnored() async throws {
+        let page = BrowserFixture()
+        defer { page.close() }
+        _ = try await page.load("<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-8859-1\"></head>"
+                                + "<body><div>Könntest du mir nochmals einen Link senden? Grüsse</div></body></html>")
+        let result = try await page.inspect("return { text: document.body.innerText };")
+        #expect((result["text"] as? String)?.contains("Könntest") == true)
+        #expect((result["text"] as? String)?.contains("Grüsse") == true)
+    }
+
+    @Test("In dark mode, hard-coded black text becomes readable unless it sits on the email's own background")
+    func darkModeAdaptsBlackText() async throws {
+        let page = BrowserFixture()
+        defer { page.close() }
+        _ = try await page.load("""
+        <div id="plain" style="color: rgb(0, 0, 0);">Hallo</div>
+        <div style="background-color: rgb(255, 255, 255);"><span id="boxed" style="color: black;">Auf Weiss</span></div>
+        """, dark: true)
+        let result = try await page.inspect("""
+        return {
+            plain: getComputedStyle(document.getElementById('plain')).color,
+            boxed: getComputedStyle(document.getElementById('boxed')).color
+        };
+        """)
+        #expect(result["plain"] as? String != "rgb(0, 0, 0)")
+        #expect(result["boxed"] as? String == "rgb(0, 0, 0)")
+    }
+
     @Test("Messages without their own text before the quote are shown as they are", arguments: [
         "<div class=\"gmail_quote\">Earlier text</div>",
         "<p>No quote at all</p>"
@@ -314,8 +343,8 @@ private final class BrowserFixture {
         coordinator.openLink = { [weak self] in self?.openedLinks.append($0) }
     }
 
-    func load(_ html: String) async throws -> CGFloat {
-        coordinator.load(html: html, dark: false, in: view)
+    func load(_ html: String, dark: Bool = false) async throws -> CGFloat {
+        coordinator.load(html: html, dark: dark, in: view)
         var iterator = heights.makeAsyncIterator()
         guard let height = try await iterator.next() else { throw CancellationError() }
         // Wait for resources and page load, not an arbitrary sleep.

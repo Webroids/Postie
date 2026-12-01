@@ -12,9 +12,17 @@ final class EmailWebViewPool {
 
     /// A ready view if there is one, else a new one. Another is prepared in the background.
     func take() -> EmailWebView {
-        let view = spare ?? EmailWebView(frame: .zero, configuration: EmailHTMLPolicy.configuration())
+        let view = spare ?? Self.makeView()
         spare = nil
         refill(after: .milliseconds(400))
+        return view
+    }
+
+    /// A view that paints no background of its own, so the message sits on the reader's colour.
+    private static func makeView() -> EmailWebView {
+        let view = EmailWebView(frame: .zero, configuration: EmailHTMLPolicy.configuration())
+        view.setValue(false, forKey: "drawsBackground")
+        view.underPageBackgroundColor = .clear
         return view
     }
 
@@ -29,7 +37,7 @@ final class EmailWebViewPool {
             // Let the message that is opening now render first.
             if delay > .zero { try? await Task.sleep(for: delay) }
             guard spare == nil, let rules = try? await EmailHTMLPolicy.rules() else { return }
-            let view = EmailWebView(frame: .zero, configuration: EmailHTMLPolicy.configuration())
+            let view = Self.makeView()
             view.configuration.userContentController.add(rules)
             // An empty document starts the web content process; the real email replaces it.
             view.loadHTMLString("<!doctype html><html><body></body></html>", baseURL: nil)
