@@ -145,5 +145,6 @@ struct MailboxSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .safeAreaInset(edge: .bottom) { ClaudeConnectFooter() }
     }
 }

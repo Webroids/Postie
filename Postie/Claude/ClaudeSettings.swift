@@ -12,6 +12,8 @@ final class ClaudeSettings {
         static let autoDraftReplies = "claude.autoDraftReplies"
         static let replySuggestions = "claude.replySuggestions"
         static let askInSearch = "claude.askInSearch"
+        static let connectEnabled = "claude.connect.enabled"
+        static let connectPolicies = "claude.connect.policies"
     }
 
     /// Who pays: the Claude subscription this Mac is signed in to (through Claude Code), or an API key.
@@ -51,6 +53,23 @@ final class ClaudeSettings {
         didSet { defaults.set(askInSearch, forKey: Key.askInSearch) }
     }
 
+    /// "Let Claude use Postie": Claude Desktop and Claude Code reach Postie through postie-mcp. Off until turned on.
+    var connectEnabled: Bool {
+        didSet { defaults.set(connectEnabled, forKey: Key.connectEnabled) }
+    }
+
+    private var connectPolicies: [String: String] {
+        didSet { defaults.set(connectPolicies, forKey: Key.connectPolicies) }
+    }
+
+    func policy(for group: ConnectPermissionGroup) -> ConnectPolicy {
+        connectPolicies[group.rawValue].flatMap(ConnectPolicy.init) ?? group.defaultPolicy
+    }
+
+    func setPolicy(_ policy: ConnectPolicy, for group: ConnectPermissionGroup) {
+        connectPolicies[group.rawValue] = policy.rawValue
+    }
+
     private(set) var helperStatus: ClaudeCodeHelper.Status
 
     private(set) var hasAPIKey = false
@@ -77,6 +96,8 @@ final class ClaudeSettings {
         autoDraftReplies = defaults.object(forKey: Key.autoDraftReplies) as? Bool ?? true
         replySuggestions = defaults.object(forKey: Key.replySuggestions) as? Bool ?? true
         askInSearch = defaults.object(forKey: Key.askInSearch) as? Bool ?? true
+        connectEnabled = defaults.bool(forKey: Key.connectEnabled)
+        connectPolicies = defaults.dictionary(forKey: Key.connectPolicies) as? [String: String] ?? [:]
         excludedLabels = defaults.stringArray(forKey: Key.excludedLabels) ?? []
         do { hasAPIKey = !(try keyStore.load() ?? "").isEmpty }
         catch { keyError = error.localizedDescription }

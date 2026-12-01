@@ -49,6 +49,8 @@ struct ClaudeSettingsView: View {
             .disabled(!settings.isEnabled)
 
             ExcludedLabelsSection(accounts: accounts, settings: settings)
+
+            ConnectSettingsSections(settings: settings)
         }
         .formStyle(.grouped)
     }

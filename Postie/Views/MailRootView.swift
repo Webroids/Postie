@@ -48,7 +48,7 @@ struct MailRootView: View {
             // Accounts first, so a returning person never sees the welcome screen flash by.
             if restoresSession { accounts.restore() }
             await hub.prepare()
-            if restoresSession { ClaudeDrafter.shared.start(hub: hub) }
+            if restoresSession { ClaudeDrafter.shared.start(hub: hub); ClaudeConnect.shared.attach(hub) }
         }
         .task(id: AccountBinding(
             ids: accounts.accounts.map(\.id), disconnected: accounts.accounts.filter(\.needsReconnect).map(\.id), ready: !hub.isPreparing
