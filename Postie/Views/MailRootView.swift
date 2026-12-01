@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct MailRootView: View {
@@ -86,14 +87,14 @@ private struct WelcomeView: View {
 
     var body: some View {
         VStack(spacing: 20) {
-            Image(systemName: "envelope")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(.secondary)
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .frame(width: 96, height: 96)
                 .accessibilityHidden(true)
             Text("Welcome to Postie")
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
-            Text("Read your mail in a native Mac app.\nLoaded mail is saved on this Mac for offline reading.")
+            Text("A small native Gmail client for your Mac.\nSign in with your Google Workspace or Gmail account.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
 
@@ -117,6 +118,13 @@ private struct WelcomeView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: 420)
             }
+
+            Text("Postie talks to Gmail directly from your Mac. There is no Postie server.\nYour sign-in stays in your Keychain.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+                .padding(.top, 8)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

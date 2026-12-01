@@ -14,11 +14,11 @@
         </dict>
     </array>
     <key>SUFeedURL</key>
-    <string>https://github.com/igorkulman/Postie/releases/latest/download/appcast.xml</string>
+    <string>https://github.com/Webroids/Postie/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>45YfF31/vj1sY14780PYpTtxspMRa/K5B48DXbbarpM=</string>
     <key>SUEnableAutomaticChecks</key>
-    <true/>
+    <false/>
     <key>SUEnableInstallerLauncherService</key>
     <true/>
 </dict>

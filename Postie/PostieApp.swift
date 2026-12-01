@@ -45,7 +45,8 @@ struct PostieApp: App {
     init() {
         let launchMode = LaunchMode.current
         let accounts = launchMode.usesLocalAccount ? AccountStore(vault: MemoryAccountVault()) : AccountStore()
-        _updater = State(initialValue: UpdaterModel(startingUpdater: !launchMode.usesLocalAccount))
+        // Webroids fork: updates are off until we publish our own signed appcast.
+        _updater = State(initialValue: UpdaterModel(startingUpdater: false))
         _hub = State(initialValue: MailHub(
             accounts: accounts, persistsMail: !launchMode.usesLocalAccount, syncsInBackground: !launchMode.usesLocalAccount
         ))

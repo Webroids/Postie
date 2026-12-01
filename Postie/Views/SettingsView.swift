@@ -11,15 +11,15 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
-            Tab("Accounts", systemImage: "person.crop.circle") {
-                AccountSettings(hub: hub)
-            }
             Tab("General", systemImage: "gearshape") {
                 GeneralSettings()
             }
+            Tab("Accounts", systemImage: "person.crop.circle") {
+                AccountSettings(hub: hub)
+            }
         }
         .scenePadding()
-        .frame(width: 480, height: 340)
+        .frame(width: 520, height: 340)
     }
 }
 
@@ -143,10 +143,7 @@ private struct AccountRow: View {
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.showsDockBadge) private var showsDockBadge = true
     @AppStorage(SettingsKey.conversationListTextSize) private var listTextSize = ConversationListTextSize.defaultSize
-    @Environment(UpdaterModel.self) private var updater
-
     var body: some View {
-        @Bindable var updater = updater
         Form {
             Section {
                 Picker("Message list text size", selection: $listTextSize) {
@@ -162,7 +159,6 @@ private struct GeneralSettings: View {
                 Text("Adjusts senders, subjects, previews, and metadata. Message body text size is controlled separately in View > Text Size.")
             }
             Toggle("Show unread count on the Dock icon", isOn: $showsDockBadge)
-            Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
         }
         .formStyle(.grouped)
     }

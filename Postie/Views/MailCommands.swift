@@ -36,11 +36,6 @@ struct MailCommands: Commands {
     }
 
     var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { updater.checkForUpdates() }
-                .disabled(!updater.canCheckForUpdates)
-        }
-
         CommandGroup(replacing: .newItem) {
             Button("New Message") { actions?.newMessage?() }
                 .keyboardShortcut("n", modifiers: .command)
