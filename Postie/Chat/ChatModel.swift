@@ -144,7 +144,7 @@ final class ChatModel {
             let engine = try settings.client(forMailLabeled: names)
             let request = ClaudeRequest(system: [ChatSuggestionPrompt.system],
                                         user: ChatSuggestionPrompt.prompt(transcript.bubbles, name: person.displayName),
-                                        effort: .low, schema: ChatSuggestionPrompt.schema)
+                                        effort: .low, schema: ChatSuggestionPrompt.schema, feature: .chatSuggestions)
             let result = try await engine.decode(ChatSuggestionPrompt.Result.self, from: request)
             let replies = result.replies.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.prefix(3)
             suggestions[person.address] = (last.id, Array(replies))

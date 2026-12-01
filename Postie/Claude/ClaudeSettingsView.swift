@@ -48,6 +48,10 @@ struct ClaudeSettingsView: View {
             }
             .disabled(!settings.isEnabled)
 
+            ClaudeModelsSection()
+                .disabled(!settings.isEnabled)
+            ClaudeUsageSection(backend: settings.backend)
+
             ExcludedLabelsSection(accounts: accounts, settings: settings)
 
             ConnectSettingsSections(settings: settings)

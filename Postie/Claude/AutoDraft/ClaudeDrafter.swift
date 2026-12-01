@@ -122,7 +122,7 @@ final class ClaudeDrafter {
             let request = ClaudeRequest(
                 system: [AutoDraftPolicy.systemPrompt],
                 user: AutoDraftPolicy.prompt(for: conversation, accountEmail: account.email, accountName: account.name),
-                effort: .medium, schema: AutoDraftPolicy.schema
+                effort: .medium, schema: AutoDraftPolicy.schema, feature: .drafts
             )
             let decision: AutoDraftPolicy.Decision
             do {

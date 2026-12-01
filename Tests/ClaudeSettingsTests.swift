@@ -24,7 +24,8 @@ struct ClaudeSettingsTests {
 
         let installed = ClaudeSettings(defaults: defaults, keyStore: MemoryClaudeKeyStore(), checkHelper: { .installed })
         #expect(installed.isReady)
-        #expect(try installed.client(forMailLabeled: []) is ClaudeCodeEngine)
+        // Wrapped so every reply is counted in the usage log.
+        #expect((try installed.client(forMailLabeled: []) as? MeteredClaudeEngine)?.inner is ClaudeCodeEngine)
     }
 
     @Test func backendChoiceSurvivesARestart() {

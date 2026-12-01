@@ -101,7 +101,7 @@ actor ClaudeClient {
     // MARK: Requests
 
     func send(_ request: ClaudeRequest) async throws -> ClaudeReply {
-        let urlRequest = try makeRequest(path: "messages", body: ClaudeWireRequest(request, model: model, stream: false))
+        let urlRequest = try makeRequest(path: "messages", body: ClaudeWireRequest(request, model: request.model ?? model, stream: false))
         let response = try await withRetries { try await self.transport.send(urlRequest) } status: { $0 }
         guard let message = try? JSONDecoder().decode(ClaudeWireMessage.self, from: response.data) else {
             throw ClaudeError.invalidResponse
@@ -127,7 +127,7 @@ actor ClaudeClient {
     }
 
     private func runStream(_ request: ClaudeRequest, yield: @Sendable (ClaudeStreamUpdate) -> Void) async throws {
-        let urlRequest = try makeRequest(path: "messages", body: ClaudeWireRequest(request, model: model, stream: true))
+        let urlRequest = try makeRequest(path: "messages", body: ClaudeWireRequest(request, model: request.model ?? model, stream: true))
         let response = try await withRetries { try await self.transport.stream(urlRequest) } status: {
             // An error status carries a JSON body, not events: read it whole so the error can be classified.
             guard !(200..<300).contains($0.statusCode) else { return ClaudeHTTPResponse(statusCode: $0.statusCode, headers: $0.headers) }
@@ -167,7 +167,7 @@ actor ClaudeClient {
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "x-api-key")
         request.setValue(Self.apiVersion, forHTTPHeaderField: "anthropic-version")
-        request.setValue(Self.fallbackBeta, forHTTPHeaderField: "anthropic-beta")
+        if body == nil || body?.fallbacks != nil { request.setValue(Self.fallbackBeta, forHTTPHeaderField: "anthropic-beta") }
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         if let body { request.httpBody = try JSONEncoder().encode(body) }
         return request

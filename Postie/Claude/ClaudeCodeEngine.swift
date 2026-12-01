@@ -134,7 +134,7 @@ nonisolated struct ClaudeCodeEngine: ClaudeEngine {
 
     func arguments(for request: ClaudeRequest) throws -> [String] {
         let system = request.system.isEmpty ? Self.defaultSystemPrompt : request.system.joined(separator: "\n\n")
-        var arguments = ["--model", model, "--effort", request.effort.rawValue, "--system-prompt", system]
+        var arguments = ["--model", request.model ?? model, "--effort", request.effort.rawValue, "--system-prompt", system]
         if let schema = request.schema {
             arguments += ["--json-schema", String(decoding: try JSONEncoder().encode(schema), as: UTF8.self)]
         }
@@ -187,8 +187,9 @@ nonisolated struct ClaudeCodeOutput {
         let structuredOutput: JSONValue?
         let stopReason: String?
         let apiErrorStatus: Int?
+        let usage: ClaudeUsage?
         enum CodingKeys: String, CodingKey {
-            case type, event, subtype, result
+            case type, event, subtype, result, usage
             case isError = "is_error", structuredOutput = "structured_output"
             case stopReason = "stop_reason", apiErrorStatus = "api_error_status"
         }
@@ -232,8 +233,11 @@ nonisolated struct ClaudeCodeOutput {
             // The JSON comes back as a tool result rather than text blocks.
             let json = try result.structuredOutput.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) } ?? result.result
             guard let json else { throw ClaudeError.invalidResponse }
-            return ClaudeReply(text: json, model: "", stopReason: result.stopReason ?? "")
+            return ClaudeReply(text: json, model: "", stopReason: result.stopReason ?? "", usage: result.usage ?? ClaudeUsage())
         }
-        return try accumulator.reply()
+        var reply = try accumulator.reply()
+        // The result line adds up every request of the run, so it is the better count.
+        if let usage = result.usage { reply.usage = usage }
+        return reply
     }
 }

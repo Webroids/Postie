@@ -108,7 +108,7 @@ extension ClaudeWriter {
         let engine = try ClaudeSettings.shared.client(forMailLabeled: labels)
         let result = try await engine.decode(Result.self, from: ClaudeRequest(
             system: [systemPrompt], user: prompt,
-            effort: action == .grammar ? .low : .medium, schema: schema
+            effort: action == .grammar ? .low : .medium, schema: schema, feature: .write
         ))
         let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw ClaudeError.invalidResponse }

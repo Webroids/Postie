@@ -15,9 +15,15 @@ nonisolated struct ClaudeRequest: Sendable, Equatable {
     var maxTokens: Int?
     /// A JSON schema the reply must follow (structured outputs).
     var schema: JSONValue?
+    /// Which part of Postie asks. Picks the model chosen for it in Settings and labels the usage log.
+    var feature: ClaudeFeature?
+
+    /// The model chosen for the feature; nil leaves it to the engine.
+    var model: String? { feature?.model.rawValue }
 
     init(system: [String] = [], messages: [ClaudeMessage], effort: ClaudeEffort = .medium,
-         maxTokens: Int? = nil, schema: JSONValue? = nil) {
+         maxTokens: Int? = nil, schema: JSONValue? = nil, feature: ClaudeFeature? = nil) {
+        self.feature = feature
         self.system = system
         self.messages = messages
         self.effort = effort
@@ -26,9 +32,10 @@ nonisolated struct ClaudeRequest: Sendable, Equatable {
     }
 
     /// A single question: the volatile part (the email) goes last, after the cached system prompt.
-    init(system: [String] = [], user: String, effort: ClaudeEffort = .medium, maxTokens: Int? = nil, schema: JSONValue? = nil) {
+    init(system: [String] = [], user: String, effort: ClaudeEffort = .medium, maxTokens: Int? = nil, schema: JSONValue? = nil,
+         feature: ClaudeFeature? = nil) {
         self.init(system: system, messages: [ClaudeMessage(role: .user, text: user)],
-                  effort: effort, maxTokens: maxTokens, schema: schema)
+                  effort: effort, maxTokens: maxTokens, schema: schema, feature: feature)
     }
 }
 
@@ -146,7 +153,8 @@ nonisolated struct ClaudeWireRequest: Encodable {
     let messages: [ClaudeMessage]
     let outputConfig: OutputConfig
     /// Server-side fallback: a declined request is re-run on Anthropic's recommended model for that refusal category.
-    let fallbacks = "default"
+    /// Nil (left out) for models without one, such as Haiku.
+    let fallbacks: String?
     let stream: Bool?
 
     enum CodingKeys: String, CodingKey {
@@ -156,6 +164,7 @@ nonisolated struct ClaudeWireRequest: Encodable {
 
     init(_ request: ClaudeRequest, model: String, stream: Bool) {
         self.model = model
+        fallbacks = ClaudeModelOption.matching(model)?.supportsServerFallback == false ? nil : "default"
         maxTokens = request.maxTokens ?? (stream ? 64_000 : 16_000)
         system = request.system.isEmpty ? nil : request.system.enumerated().map { index, text in
             SystemBlock(text: text, cacheControl: index == request.system.count - 1 ? SystemBlock.CacheControl() : nil)

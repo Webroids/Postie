@@ -176,7 +176,7 @@ final class ClaudeSettings {
     /// or the mail carries an excluded label. Pass label *names*, not Gmail label IDs.
     func client(forMailLabeled labelNames: some Sequence<String>) throws -> any ClaudeEngine {
         if let label = excludedLabel(in: labelNames) { throw ClaudeError.excludedLabel(label) }
-        return try engine()
+        return MeteredClaudeEngine(try engine())
     }
 
     private func engine() throws -> any ClaudeEngine {

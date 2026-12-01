@@ -41,7 +41,7 @@ final class ClaudeAskModel {
             state = .working(String(localized: "Looking for the right mail…"))
             let finder = try settings.client(forMailLabeled: [])
             let query = try await finder.decode(ClaudeAsk.QueryResult.self, from: ClaudeRequest(
-                system: [ClaudeAsk.querySystemPrompt()], user: question, effort: .low, schema: ClaudeAsk.querySchema
+                system: [ClaudeAsk.querySystemPrompt()], user: question, effort: .low, schema: ClaudeAsk.querySchema, feature: .askSearch
             )).query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard self.question == question else { return }
 
@@ -82,7 +82,7 @@ final class ClaudeAskModel {
             let (prompt, sources) = ClaudeAsk.answerPrompt(question: question, threads: threads)
             let engine = try settings.client(forMailLabeled: names)
             let answer = try await engine.decode(ClaudeAsk.AnswerResult.self, from: ClaudeRequest(
-                system: [ClaudeAsk.answerSystemPrompt], user: prompt, effort: .medium, schema: ClaudeAsk.answerSchema
+                system: [ClaudeAsk.answerSystemPrompt], user: prompt, effort: .medium, schema: ClaudeAsk.answerSchema, feature: .askAnswer
             )).answer.trimmingCharacters(in: .whitespacesAndNewlines)
             guard self.question == question else { return }
             let cited = ClaudeAsk.citedNumbers(in: answer)
