@@ -36,6 +36,7 @@ struct ConversationListView: View {
             if hub.isSearchActive {
                 SearchHeader(query: hub.searchQuery, folderTitle: hub.mailbox.title,
                              isSearching: hub.isSearching, scope: $model.searchScope)
+                ClaudeSearchAnswer(model: model)
                 Divider()
             }
             // Keep the List (and its first responder) alive across loading and empty states.

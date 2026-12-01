@@ -32,6 +32,20 @@ nonisolated struct GmailLabelDirectory: Sendable {
         return page.labels ?? []
     }
 
+    /// Every label on a thread's messages, without loading the messages.
+    func labelIDs(ofThread threadID: String) async throws -> Set<String> {
+        struct Thread: Decodable { struct Message: Decodable { let labelIds: [String]? }; let messages: [Message]? }
+        guard let encoded = threadID.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { throw GmailError.invalidResponse }
+        var components = URLComponents(string: "https://gmail.googleapis.com/gmail/v1/users/me/threads/" + encoded)!
+        components.queryItems = [URLQueryItem(name: "format", value: "minimal"), URLQueryItem(name: "fields", value: "messages(labelIds)")]
+        var request = URLRequest(url: components.url!)
+        request.setValue("Bearer " + (try await accessToken()), forHTTPHeaderField: "Authorization")
+        let response = try await transport.send(request)
+        guard (200..<300).contains(response.statusCode) else { throw GmailError.http(response.statusCode) }
+        guard let thread = try? JSONDecoder().decode(Thread.self, from: response.data) else { throw GmailError.invalidResponse }
+        return Set((thread.messages ?? []).flatMap { $0.labelIds ?? [] })
+    }
+
     /// Names for a message's label IDs. Unknown IDs pass through, so system labels still match by ID.
     static func names(for labelIDs: some Sequence<String>, in labels: [GmailLabel]) -> [String] {
         let byID = Dictionary(labels.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })

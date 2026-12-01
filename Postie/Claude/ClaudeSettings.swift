@@ -11,6 +11,7 @@ final class ClaudeSettings {
         static let backend = "claude.backend"
         static let autoDraftReplies = "claude.autoDraftReplies"
         static let replySuggestions = "claude.replySuggestions"
+        static let askInSearch = "claude.askInSearch"
     }
 
     /// Who pays: the Claude subscription this Mac is signed in to (through Claude Code), or an API key.
@@ -45,6 +46,11 @@ final class ClaudeSettings {
         didSet { defaults.set(replySuggestions, forKey: Key.replySuggestions) }
     }
 
+    /// A short answer above the search results when the search is a question.
+    var askInSearch: Bool {
+        didSet { defaults.set(askInSearch, forKey: Key.askInSearch) }
+    }
+
     private(set) var helperStatus: ClaudeCodeHelper.Status
 
     private(set) var hasAPIKey = false
@@ -70,6 +76,7 @@ final class ClaudeSettings {
         isEnabled = defaults.bool(forKey: Key.isEnabled)
         autoDraftReplies = defaults.object(forKey: Key.autoDraftReplies) as? Bool ?? true
         replySuggestions = defaults.object(forKey: Key.replySuggestions) as? Bool ?? true
+        askInSearch = defaults.object(forKey: Key.askInSearch) as? Bool ?? true
         excludedLabels = defaults.stringArray(forKey: Key.excludedLabels) ?? []
         do { hasAPIKey = !(try keyStore.load() ?? "").isEmpty }
         catch { keyError = error.localizedDescription }

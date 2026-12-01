@@ -48,6 +48,15 @@ final class RichTextController {
 
     func focus() { run("focus()") }
 
+    /// Replaces what the person wrote above the signature and quote, as one edit that ⌘Z undoes.
+    func replaceOwnText(_ html: String) async {
+        guard let webView else { return }
+        webView.window?.makeFirstResponder(webView)
+        _ = try? await webView.callAsyncJavaScript(
+            "return postieEditor.replaceOwn(html)", arguments: ["html": html], contentWorld: RichTextPolicy.world
+        )
+    }
+
     /// Puts the signature under what the person writes, above any quoted original. Nil or empty removes it.
     @discardableResult
     func setSignature(_ html: String?) async -> (before: EditorContent, after: EditorContent)? {
@@ -515,6 +524,19 @@ enum RichTextPolicy {
                     editor.insertBefore(line, block);
                     if (document.activeElement === editor && !typed()) this.focus();
                 }
+                changed();
+            },
+            // Selects everything above the signature and quote and types over it, so the browser's undo can take it back.
+            replaceOwn(html) {
+                editor.focus();
+                const stop = editor.querySelector('.gmail_signature, .gmail_quote');
+                const range = document.createRange();
+                range.setStart(editor, 0);
+                if (stop) range.setEndBefore(stop); else range.setEnd(editor, editor.childNodes.length);
+                const selection = getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand('insertHTML', false, html);
                 changed();
             },
             // The cursor goes to the start, above any quoted original.

@@ -37,6 +37,9 @@ final class ClaudeDrafter {
         for record in store?.load() ?? [] { records[record.id] = record }
     }
 
+    /// The app's mail, for Claude features in windows that do not have it (the composer).
+    var mailHub: MailHub? { hub }
+
     // MARK: Running
 
     /// Starts drafting in the background for the hub's accounts. Safe to call more than once.

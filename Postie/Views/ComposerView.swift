@@ -134,6 +134,7 @@ struct ComposerView: View {
                 .help("Attach Files")
                 .disabled(isSending)
         }
+        ToolbarItem(placement: .navigation) { WriteWithClaudeButton(draft: draft, controller: editorController).disabled(isSending) }
         ToolbarItem(placement: .primaryAction) {
             Button("Discard Draft", systemImage: "trash") { asksToKeep = true }
                 .help("Discard Draft")

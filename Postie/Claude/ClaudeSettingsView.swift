@@ -36,6 +36,10 @@ struct ClaudeSettingsView: View {
                     Text("For new mail from people you’ve written to before. Drafts are saved in Gmail and never send by themselves.")
                 }
                 Toggle("Reply suggestions in chat view", isOn: $settings.replySuggestions)
+                Toggle(isOn: $settings.askInSearch) {
+                    Text("Ask Claude in search")
+                    Text("When a search ends with “?”, Claude answers from the matching mail.")
+                }
                 if settings.isEnabled, settings.autoDraftReplies, let error = ClaudeDrafter.shared.lastError {
                     Label(error, systemImage: "exclamationmark.triangle")
                         .font(.callout)
