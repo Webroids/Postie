@@ -379,6 +379,19 @@ final class MailHub {
         searchVersion += 1
     }
 
+    /// Shows mail that is already loaded as the results for `query`, without asking Gmail again.
+    func showSearchResults(_ results: [MergedConversation], for query: String) {
+        searchGeneration.advance()
+        searchRemovals = [:]
+        searchQuery = query
+        searchError = nil
+        isSearching = false
+        isLoadingMoreSearchResults = false
+        searchTokens = [:]
+        searchList = MergedList(results)
+        searchVersion += 1
+    }
+
     /// Asks every account for the first page of results. Results appear as each account answers.
     func performSearch() async { await search(pageAfter: false) }
 

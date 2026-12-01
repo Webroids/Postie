@@ -19,6 +19,8 @@ final class ClaudeAskModel {
 
     private(set) var question = ""
     private(set) var state: State = .idle
+    /// The threads behind the answer's sources, so clicking one opens it without searching again.
+    private(set) var sourceThreads: [MergedConversation] = []
     @ObservationIgnored private let settings: ClaudeSettings
     @ObservationIgnored private let log = Logger(subsystem: "com.webroids.postie", category: "claude-ask")
 
@@ -33,6 +35,7 @@ final class ClaudeAskModel {
     func ask(_ question: String, hub: MailHub) async {
         guard settings.isEnabled, settings.askInSearch else { return }
         self.question = question
+        sourceThreads = []
         do {
             // The question alone goes to Claude first: no mail has been read yet.
             state = .working(String(localized: "Looking for the right mail…"))
@@ -83,7 +86,11 @@ final class ClaudeAskModel {
             )).answer.trimmingCharacters(in: .whitespacesAndNewlines)
             guard self.question == question else { return }
             let cited = ClaudeAsk.citedNumbers(in: answer)
-            state = .answered(answer: answer, sources: sources.filter { cited.contains($0.number) }, query: query, leftOut: leftOut)
+            let shown = sources.filter { cited.contains($0.number) }
+            sourceThreads = shown.compactMap { source in
+                threads.first { $0.key == source.key }.map { MergedConversation(key: $0.key, conversation: $0.conversation) }
+            }
+            state = .answered(answer: answer, sources: shown, query: query, leftOut: leftOut)
         } catch is CancellationError {
             if self.question == question { state = .idle }
         } catch {
@@ -95,6 +102,7 @@ final class ClaudeAskModel {
     func reset() {
         question = ""
         state = .idle
+        sourceThreads = []
     }
 }
 
@@ -102,7 +110,6 @@ final class ClaudeAskModel {
 struct ClaudeSearchAnswer: View {
     let model: InboxModel
     @State private var settings = ClaudeSettings.shared
-    @State private var pendingSource: ConversationKey?
     private var ask: ClaudeAskModel { .shared }
     private var hub: MailHub { model.hub }
 
@@ -118,11 +125,6 @@ struct ClaudeSearchAnswer: View {
                 .padding(.vertical, 8)
                 .task(id: query) {
                     if kind == .question, ask.question != query, !showsSourcesOfAnswer { await ask.ask(query, hub: hub) }
-                }
-                .onChange(of: hub.conversations.map(\.key)) { _, keys in
-                    guard let pendingSource, keys.contains(pendingSource) else { return }
-                    model.select(pendingSource)
-                    self.pendingSource = nil
                 }
         }
     }
@@ -174,14 +176,13 @@ struct ClaudeSearchAnswer: View {
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.claudeDraft.opacity(0.18)))
     }
 
-    /// Lists the answer's mail in the results, then opens the source once it is there.
+    /// Lists the threads Claude read as the results and opens the one clicked.
+    /// No second Gmail search: it could come back without them.
     private func show(_ source: ClaudeAsk.Source, query answerQuery: String) {
-        if hub.conversations.contains(where: { $0.key == source.key }) {
-            model.select(source.key)
-            return
+        if !hub.conversations.contains(where: { $0.key == source.key }) {
+            hub.showSearchResults(ask.sourceThreads, for: answerQuery)
         }
-        pendingSource = source.key
-        model.searchText = answerQuery
+        model.select(source.key)
     }
 }
 

@@ -133,6 +133,7 @@ struct MailboxSidebar: View {
     @Binding var selection: Mailbox?
     /// Unread or draft counts to show next to a folder.
     let badges: [Mailbox: Int]
+    var showMarketing: (() -> Void)?
 
     var body: some View {
         List(selection: $selection) {
@@ -143,6 +144,7 @@ struct MailboxSidebar: View {
                         .tag(mailbox)
                 }
             }
+            if let showMarketing { MarketingSidebarSection(show: showMarketing) }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom) { ClaudeConnectFooter() }

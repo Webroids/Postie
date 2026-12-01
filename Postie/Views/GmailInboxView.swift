@@ -45,7 +45,10 @@ struct GmailInboxView: View {
     var body: some View {
         let actions = model.mailActions
         NavigationSplitView {
-            MailboxSidebar(selection: mailboxSelection, badges: hub.sidebarBadges)
+            MailboxSidebar(selection: mailboxSelection, badges: hub.sidebarBadges) {
+                model.searchScope = .allMail
+                model.searchText = MarketingFilter.hiddenMailQuery
+            }
                 .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
         } content: {
             InboxColumn(model: model, kind: .list) { ConversationListView(model: model, listIsFocused: $listIsFocused) }
@@ -90,6 +93,7 @@ struct GmailInboxView: View {
             model.setReaderActive(readerIsActive)
         }
         .onDisappear { model.setReaderActive(false) }
+        .onReceive(NotificationCenter.default.publisher(for: MarketingFilter.didChange)) { _ in model.refresh() }
         // macOS can leave the app active while the display sleeps.
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.screensDidSleepNotification)) { _ in
             screensAwake = false

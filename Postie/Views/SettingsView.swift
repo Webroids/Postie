@@ -149,6 +149,7 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             InboxViewModeSetting()
+            MarketingFilterSetting()
             Section {
                 Picker("Message list text size", selection: $listTextSize) {
                     ForEach(ConversationListTextSize.range, id: \.self) { size in

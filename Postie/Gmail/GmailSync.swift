@@ -240,7 +240,7 @@ final class GmailSyncCoordinator {
 extension GmailConversation {
     nonisolated func belongs(to mailbox: Mailbox) -> Bool {
         switch mailbox {
-        case .inbox: labelIDs.contains("INBOX")
+        case .inbox: labelIDs.contains("INBOX") && !MarketingFilter.hides(labelIDs)
         case .drafts: labelIDs.contains("DRAFT")
         case .sent: labelIDs.contains("SENT")
         case .junk: labelIDs.contains("SPAM")

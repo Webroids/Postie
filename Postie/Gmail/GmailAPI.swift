@@ -174,7 +174,9 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
         var query = [URLQueryItem(name: "maxResults", value: "25")]
         var terms: [String] = []
         switch mailbox {
-        case .inbox: query.append(URLQueryItem(name: "labelIds", value: "INBOX"))
+        case .inbox:
+            query.append(URLQueryItem(name: "labelIds", value: "INBOX"))
+            if let term = MarketingFilter.inboxQueryTerm() { terms.append(term) }
         case .drafts: query.append(URLQueryItem(name: "labelIds", value: "DRAFT"))
         case .sent: query.append(URLQueryItem(name: "labelIds", value: "SENT"))
         case .junk, .trash:
@@ -224,7 +226,25 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
             URLQueryItem(name: "fields", value: "id,messagesUnread")
         ])
         guard label.id == "INBOX", label.messagesUnread >= 0 else { throw GmailError.invalidResponse }
-        return label.messagesUnread
+        guard MarketingFilter.isOn else { return label.messagesUnread }
+        return max(0, label.messagesUnread - (try await messageCount(matching: MarketingFilter.hiddenUnreadQuery)))
+    }
+
+    /// Counts matching messages, up to 2000.
+    private func messageCount(matching search: String) async throws -> Int {
+        struct Page: Decodable, Sendable { struct Ref: Decodable, Sendable { let id: String }; let messages: [Ref]?; let nextPageToken: String? }
+        var count = 0
+        var token: String?
+        for _ in 0..<4 {
+            var query = [URLQueryItem(name: "q", value: search), URLQueryItem(name: "maxResults", value: "500"),
+                         URLQueryItem(name: "fields", value: "messages(id),nextPageToken")]
+            if let token { query.append(URLQueryItem(name: "pageToken", value: token)) }
+            let page: Page = try await get(path: "messages", query: query)
+            count += page.messages?.count ?? 0
+            token = page.nextPageToken
+            if token?.isEmpty ?? true { break }
+        }
+        return count
     }
 
     func conversation(id: String) async throws -> GmailConversation {
