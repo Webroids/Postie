@@ -11,6 +11,8 @@ struct WriteWithClaudeButton: View {
         if settings.isEnabled {
             Button { isOpen.toggle() } label: {
                 Label("Write with Claude", systemImage: "sparkle")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(Color.indigo)
             }
             .help("Write or rewrite this message with Claude")
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {

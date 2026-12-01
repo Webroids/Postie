@@ -264,59 +264,70 @@ struct ChatConversationView: View {
 
 struct ChatBubbleView: View {
     let bubble: ChatBubble
+    /// Bubbles hug their text, up to about two thirds of a typical reading column, as in the design.
+    static let maximumWidth: CGFloat = 480
 
     var body: some View {
-        HStack {
-            if bubble.isMine { Spacer(minLength: 80) }
-            VStack(alignment: .leading, spacing: 4) {
-                if let subject = bubble.subject {
-                    Text(subject)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(bubble.isMine ? Color.white.opacity(0.85) : .secondary)
-                }
-                if bubble.isInvitation {
-                    Label(bubble.text, systemImage: "calendar")
-                        .help("Open as Email to answer the invitation")
-                } else {
-                    Text(bubble.text)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !bubble.attachments.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(bubble.attachments, id: \.self) { name in
-                            Label(name, systemImage: "paperclip")
-                                .font(.caption)
-                                .lineLimit(1)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(bubble.isMine ? Color.white.opacity(0.2) : Color.secondary.opacity(0.12), in: Capsule())
-                        }
-                    }
-                }
-                HStack(spacing: 4) {
-                    Spacer(minLength: 0)
-                    Text(bubble.date, format: .dateTime.hour().minute())
-                    if bubble.isMine {
-                        Image(systemName: bubble.isSending ? "clock" : "checkmark")
-                            .accessibilityLabel(bubble.isSending ? "Sending" : "Sent")
-                    }
-                }
-                .font(.caption2)
-                .foregroundStyle(bubble.isMine ? Color.white.opacity(0.8) : .secondary)
-            }
-            .foregroundStyle(bubble.isMine ? Color.white : .primary)
-            .padding(.horizontal, 14)
-            .padding(.top, 9)
-            .padding(.bottom, 6)
-            .background(bubble.isMine ? Color.accentColor : Color(nsColor: .controlBackgroundColor),
-                        in: UnevenRoundedRectangle(cornerRadii: bubble.isMine
-                            ? .init(topLeading: 18, bottomLeading: 18, bottomTrailing: 6, topTrailing: 18)
-                            : .init(topLeading: 18, bottomLeading: 6, bottomTrailing: 18, topTrailing: 18)))
-            .shadow(color: .black.opacity(bubble.isMine ? 0 : 0.06), radius: 1, y: 1)
-            .opacity(bubble.isSending ? 0.7 : 1)
-            if !bubble.isMine { Spacer(minLength: 80) }
+        HStack(spacing: 0) {
+            if bubble.isMine { Spacer(minLength: 60) }
+            content
+                .frame(maxWidth: Self.maximumWidth, alignment: bubble.isMine ? .trailing : .leading)
+            if !bubble.isMine { Spacer(minLength: 60) }
         }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let subject = bubble.subject {
+                Text(subject)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(bubble.isMine ? Color.white.opacity(0.85) : .secondary)
+            }
+            if bubble.isInvitation {
+                Label(bubble.text, systemImage: "calendar")
+                    .help("Open as Email to answer the invitation")
+            } else {
+                Text(bubble.text)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !bubble.attachments.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(bubble.attachments, id: \.self) { name in
+                        Label(name, systemImage: "paperclip")
+                            .font(.caption)
+                            .lineLimit(1)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(bubble.isMine ? Color.white.opacity(0.2) : Color.secondary.opacity(0.12), in: Capsule())
+                    }
+                }
+            }
+            // Room for the time, which sits in the bottom corner without widening the bubble.
+            Color.clear.frame(width: 64, height: 10)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            HStack(spacing: 4) {
+                Text(bubble.date, format: .dateTime.hour().minute())
+                if bubble.isMine {
+                    Image(systemName: bubble.isSending ? "clock" : "checkmark")
+                        .accessibilityLabel(bubble.isSending ? "Sending" : "Sent")
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(bubble.isMine ? Color.white.opacity(0.8) : .secondary)
+            .fixedSize()
+        }
+        .foregroundStyle(bubble.isMine ? Color.white : .primary)
+        .padding(.horizontal, 14)
+        .padding(.top, 9)
+        .padding(.bottom, 6)
+        .background(bubble.isMine ? Color.accentColor : Color(nsColor: .controlBackgroundColor),
+                    in: UnevenRoundedRectangle(cornerRadii: bubble.isMine
+                        ? .init(topLeading: 18, bottomLeading: 18, bottomTrailing: 6, topTrailing: 18)
+                        : .init(topLeading: 18, bottomLeading: 6, bottomTrailing: 18, topTrailing: 18)))
+        .shadow(color: .black.opacity(bubble.isMine ? 0 : 0.06), radius: 1, y: 1)
+        .opacity(bubble.isSending ? 0.7 : 1)
     }
 }
 

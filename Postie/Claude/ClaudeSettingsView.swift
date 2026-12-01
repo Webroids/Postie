@@ -74,7 +74,7 @@ private struct SubscriptionRow: View {
                         .help(settings.isEnabled ? "Send one short test prompt to Claude" : "Turn on Claude to test")
                 }
             } label: {
-                Text("Claude Code")
+                Text("Via Claude Code")
                 Text(description)
             }
             if let installError {

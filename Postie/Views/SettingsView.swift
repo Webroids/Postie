@@ -22,7 +22,7 @@ struct SettingsView: View {
             }
         }
         .scenePadding()
-        .frame(width: 520, height: 340)
+        .frame(width: 600, height: 520)
     }
 }
 

@@ -204,3 +204,29 @@ struct ClaudeConnectFooter: View {
         }
     }
 }
+
+/// The welcome screen's optional Claude note, as in the design. Nothing is turned on from here.
+struct ClaudeWelcomeNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "sparkle")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.claudeDraft)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Use with Claude (optional)").font(.callout.weight(.semibold))
+                Text("Claude can draft replies in Postie, and Claude Desktop and Claude Code can read and draft your mail. Turn it on later in Settings.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: 400)
+        .background(Color.claudeDraft.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.claudeDraft.opacity(0.18)))
+        .accessibilityElement(children: .combine)
+    }
+}

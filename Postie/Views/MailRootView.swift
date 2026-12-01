@@ -120,6 +120,8 @@ private struct WelcomeView: View {
                     .frame(maxWidth: 420)
             }
 
+            ClaudeWelcomeNote()
+
             Text("Postie talks to Gmail directly from your Mac. There is no Postie server.\nYour sign-in stays in your Keychain.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
