@@ -91,19 +91,27 @@ private struct WriteWithClaudePopover: View {
         Task {
             defer { working = nil }
             do {
-                let labels = try await ClaudeWriter.labelNames(accountID: draft.accountID, threadID: draft.gmailThreadID)
-                let engine = try ClaudeSettings.shared.client(forMailLabeled: labels)
-                let result = try await engine.decode(ClaudeWriter.Result.self, from: ClaudeRequest(
-                    system: [ClaudeWriter.systemPrompt], user: prompt,
-                    effort: action == .grammar ? .low : .medium, schema: ClaudeWriter.schema
-                ))
-                let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !text.isEmpty else { throw ClaudeError.invalidResponse }
-                await controller.replaceOwnText(ClaudeWriter.html(for: text))
+                try await ClaudeWriter.rewrite(prompt: prompt, action: action, draft: draft, controller: controller)
                 close()
             } catch {
                 self.error = error.localizedDescription
             }
         }
+    }
+}
+
+extension ClaudeWriter {
+    /// Asks Claude and puts the answer into the editor in place of what the person wrote. ⌘Z undoes it.
+    @MainActor
+    static func rewrite(prompt: String, action: Action?, draft: ComposeDraft, controller: RichTextController) async throws {
+        let labels = try await labelNames(accountID: draft.accountID, threadID: draft.gmailThreadID)
+        let engine = try ClaudeSettings.shared.client(forMailLabeled: labels)
+        let result = try await engine.decode(Result.self, from: ClaudeRequest(
+            system: [systemPrompt], user: prompt,
+            effort: action == .grammar ? .low : .medium, schema: schema
+        ))
+        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw ClaudeError.invalidResponse }
+        await controller.replaceOwnText(html(for: text))
     }
 }

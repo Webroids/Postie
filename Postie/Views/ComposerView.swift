@@ -27,10 +27,13 @@ struct ComposerView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editorController = RichTextController()
     @FocusState private var focusedField: Field?
+    /// Set when the composer sits in the main window's reader slot (Lanes design) instead of its own window.
+    private let inline: InlineComposerChrome?
 
     init(draft: ComposeDraft, drafts: DraftStorage, send: @escaping (ComposeDraft) async throws -> Void,
          accounts: [SendingAccount] = [], suggestContacts: @escaping ContactLookup = { _, _ in [] },
-         signature: @escaping (String?) async -> String? = { _ in nil }) {
+         signature: @escaping (String?) async -> String? = { _ in nil }, inline: InlineComposerChrome? = nil) {
+        self.inline = inline
         _draft = State(initialValue: draft)
         _original = State(initialValue: draft)
         _session = State(initialValue: DraftSession(storage: drafts, existing: draft.gmailDraftID.flatMap { id in
@@ -60,17 +63,7 @@ struct ComposerView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header.zIndex(1)
-            Divider()
-            editor
-            if !draft.attachments.isEmpty { attachmentStrip }
-            DraftSaveStatus(session: session, draft: draft) { Task { await saveCurrentDraft() } }
-            if sendError != nil { footer }
-        }
-        .frame(minWidth: 560, idealWidth: 720, minHeight: 440, idealHeight: 600)
-        .navigationTitle(draft.subject.isEmpty ? draft.kind.title : draft.subject)
-        .toolbar { windowToolbar }
+        content
         .disabled(isSending || isClosing)
         .task(id: editorReady && !isSending && !isClosing ? DraftSession.Snapshot(draft) : nil) {
             guard editorReady, !isSending, !isClosing,
@@ -91,7 +84,10 @@ struct ComposerView: View {
             Button("Close", action: requestClose)
                 .keyboardShortcut(.cancelAction).hidden()
         }
-        .background(WindowReader(closeGuard: closeGuard) { session.attach(to: $0) })
+        .background {
+            if inline == nil { WindowReader(closeGuard: closeGuard) { session.attach(to: $0) } }
+        }
+        .onAppear { if inline != nil { session.attach(to: NSApp.keyWindow) } }
         // The red button and ⌘W ask the same question as Esc.
         .onAppear {
             closeGuard.shouldClose = {
@@ -122,6 +118,48 @@ struct ComposerView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The draft will be deleted from this Mac and Gmail. This can’t be undone.")
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let inline {
+            InlineComposerLayout(
+                chrome: inline, title: draft.kind.title, session: session, draft: $draft, accounts: accounts,
+                choosesSender: choosesSender, canSend: draft.canSend, isSending: isSending, sendError: sendError,
+                fields: { header.zIndex(1) }, editor: { editor },
+                attachments: { if !draft.attachments.isEmpty { attachmentStrip } },
+                askClaude: { InlineAskClaudeBox(draft: draft, controller: editorController) },
+                retrySave: { Task { await saveCurrentDraft() } },
+                attach: { choosesFiles = true }, discard: { asksToKeep = true }, send: sendMessage,
+                minimize: requestClose, popOut: popOut
+            )
+        } else {
+            VStack(spacing: 0) {
+                header.zIndex(1)
+                Divider()
+                editor
+                if !draft.attachments.isEmpty { attachmentStrip }
+                DraftSaveStatus(session: session, draft: draft) { Task { await saveCurrentDraft() } }
+                if sendError != nil { footer }
+            }
+            .frame(minWidth: 560, idealWidth: 720, minHeight: 440, idealHeight: 600)
+            .navigationTitle(draft.subject.isEmpty ? draft.kind.title : draft.subject)
+            .toolbar { windowToolbar }
+        }
+    }
+
+    /// Moves the message from the reader slot into its own window, as the saved draft.
+    private func popOut() {
+        guard let inline, !isClosing else { return }
+        isClosing = true
+        Task {
+            await saveCurrentDraft(allowClosing: true)
+            var moved = draft
+            if let ref = session.ref, ref.accountID == draft.accountID { moved.gmailDraftID = ref.draftID }
+            session.finish()
+            closeGuard.allowsClose = true
+            inline.popOut(moved)
         }
     }
 
@@ -182,7 +220,7 @@ struct ComposerView: View {
                     .focused($focusedField, equals: .subject)
                     .accessibilityLabel("Subject")
             }
-            FieldRow("From") {
+            if inline == nil { FieldRow("From") {
                 if choosesSender {
                     Picker("From", selection: $draft.accountID) {
                         ForEach(accounts) { account in
@@ -197,10 +235,10 @@ struct ComposerView: View {
                     Text(senderAddress).foregroundStyle(.primary)
                 }
                 Spacer(minLength: 0)
-            }
+            } }
         }
         .font(.body)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, inline == nil ? 20 : 24)
         .padding(.vertical, 6)
     }
 
@@ -301,7 +339,7 @@ struct ComposerView: View {
 
     private func closeNow() {
         closeGuard.allowsClose = true
-        dismiss()
+        if let inline { inline.close() } else { dismiss() }
     }
 
     private func saveCurrentDraft(allowClosing: Bool = false) async {

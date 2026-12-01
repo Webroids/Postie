@@ -8,12 +8,14 @@ private enum LaunchMode {
     #if DEBUG
     case unitTests
     case selectionRegression
+    case designPreview
     #endif
 
     static var current: LaunchMode {
         #if DEBUG
         if ProcessInfo.processInfo.environment["POSTIE_UNIT_TESTS"] == "1" { return .unitTests }
         if ProcessInfo.processInfo.arguments.contains("-PostieSelectionRegression") { return .selectionRegression }
+        if ProcessInfo.processInfo.arguments.contains("-PostieDesignPreview") { return .designPreview }
         #endif
         return .normal
     }
@@ -81,6 +83,8 @@ struct PostieApp: App {
         #if DEBUG
         if launchMode == .selectionRegression {
             GmailSelectionRegressionView()
+        } else if launchMode == .designPreview {
+            DesignPreviewRootView()
         } else {
             MailRootView(hub: hub, restoresSession: !launchMode.isUnitTest, updatesDockBadge: !launchMode.isUnitTest)
         }

@@ -5,6 +5,7 @@ struct MailRootView: View {
     let hub: MailHub
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(SettingsKey.showsDockBadge) private var showsDockBadge = true
+    @AppStorage(LanesLayout.key) private var usesLanes = true
     // The welcome screen was on screen, so the next account is the first one: finish with the "all set" step.
     @State private var sawWelcome = false
     @State private var isOnboarding = false
@@ -37,6 +38,8 @@ struct MailRootView: View {
                 if hub.sessions.isEmpty {
                     ProgressView("Opening mailbox…")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if usesLanes {
+                    LanesRootView(hub: hub)
                 } else {
                     GmailInboxView(hub: hub)
                 }

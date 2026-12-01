@@ -161,6 +161,13 @@ final class ClaudeDrafter {
         catch { log.error("Could not save Claude draft records: \(error.localizedDescription, privacy: .public)") }
     }
 
+    #if DEBUG
+    /// Design preview only: shows these drafts without saving them.
+    func showPreviewDrafts(_ preview: [ClaudeDraftRecord]) {
+        for record in preview { records[record.id] = record }
+    }
+    #endif
+
     // MARK: Reader
 
     /// The waiting draft for a thread, if any.

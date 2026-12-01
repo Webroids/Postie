@@ -27,6 +27,7 @@ struct ClaudeDraftCard: View {
     let threadID: String
     private var drafter: ClaudeDrafter { .shared }
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.composeHandler) private var composeHandler
     @State private var busy: Action?
     @State private var error: String?
 
@@ -36,16 +37,15 @@ struct ClaudeDraftCard: View {
         if let record = drafter.readyDraft(threadID: threadID) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 6) {
-                    Image(systemName: "sparkle")
+                    Image(systemName: "sparkles")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.claudeDraft)
                         .accessibilityHidden(true)
-                    Text("Claude’s draft")
-                        .font(.subheadline.weight(.semibold))
+                    Text("Claude drafted a reply")
+                        .font(.system(size: 13, weight: .medium))
                     Spacer(minLength: 8)
                     if !record.reason.isEmpty {
                         Text(record.reason)
-                            .font(.subheadline)
+                            .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -61,19 +61,21 @@ struct ClaudeDraftCard: View {
                         .foregroundStyle(.orange)
                 }
                 HStack(spacing: 8) {
-                    Button { run(.send, record) } label: { label("Send", for: .send) }
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.return, modifiers: [.command, .shift])
-                    Button { run(.edit, record) } label: { label("Edit", for: .edit) }
                     Button("Dismiss", role: .destructive) { run(.dismiss, record) }
                         .buttonStyle(.borderless)
                         .foregroundStyle(.secondary)
+                    Spacer()
+                    Button { run(.edit, record) } label: { label("Edit", for: .edit) }
+                        .buttonStyle(DraftCardButtonStyle(prominent: false))
+                    Button { run(.send, record) } label: { label("Send", for: .send) }
+                        .buttonStyle(DraftCardButtonStyle(prominent: true))
+                        .keyboardShortcut(.return, modifiers: [.command, .shift])
                 }
                 .disabled(busy != nil)
             }
             .padding(16)
-            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.separator))
+            .background(.background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary, lineWidth: 1.5))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Claude’s draft")
             .task(id: record.id) { await drafter.checkStillThere(record) }
@@ -95,12 +97,31 @@ struct ClaudeDraftCard: View {
                 case .send: try await drafter.send(record)
                 case .dismiss: try await drafter.dismiss(record)
                 case .edit:
-                    if let draft = try await drafter.edit(record) { openWindow(id: "composer", value: draft) }
+                    if let draft = try await drafter.edit(record) {
+                        if let composeHandler { composeHandler.open(draft) } else { openWindow(id: "composer", value: draft) }
+                    }
                 }
             } catch {
                 self.error = error.localizedDescription
             }
         }
+    }
+}
+
+/// Black Send and white Edit, as in the design.
+private struct DraftCardButtonStyle: ButtonStyle {
+    let prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(prominent ? Color(nsColor: .textBackgroundColor) : .primary)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 64, minHeight: 30)
+            .background(prominent ? AnyShapeStyle(.primary) : AnyShapeStyle(.background), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(prominent ? .clear : Color.secondary.opacity(0.35)))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .contentShape(Rectangle())
     }
 }
 
