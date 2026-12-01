@@ -103,7 +103,7 @@ private struct GmailConversationView: View {
 
     var body: some View {
         ThreadDetailView(
-            thread: conversation.presentation(includingBodies: true, mailbox: mailbox),
+            thread: ClaudeDrafter.shared.hidingDraft(in: conversation).presentation(includingBodies: true, mailbox: mailbox),
             canToggleStar: canToggleStar, toggleStar: toggleStar, openDraft: openDraft, accountEmail: accountEmail,
             showsAccountContext: showsAccountContext
         )

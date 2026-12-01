@@ -77,6 +77,7 @@ struct MailThreadRow: View {
                                 .help(String(localized: "\(thread.messages.count) messages"))
                         }
                         Spacer(minLength: 4)
+                        ClaudeDraftMark(threadID: thread.id, size: pointSize * 0.85)
                         if thread.isStarred {
                             // Stays orange on the selection highlight, like Mimestream.
                             Image(systemName: "star.fill")

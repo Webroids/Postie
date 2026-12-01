@@ -140,3 +140,29 @@ struct ClaudeCodeLiveTests {
         #expect(reply.text.contains("OK"))
     }
 }
+
+extension ClaudeCodeLiveTests {
+    @Test func autoDraftDecisionsMakeSense() async throws {
+        let engine = ClaudeCodeEngine()
+        func decide(_ body: String, from: String, name: String) async throws -> AutoDraftPolicy.Decision {
+            let thread = GmailConversation(id: "live", subject: "Hallo", messages: [
+                GmailMessage(id: "m", senderName: name, senderEmail: from, recipient: "alex@example.com", cc: "",
+                             date: .now, snippet: "", body: body, labelIDs: ["INBOX", "UNREAD"])
+            ])
+            let request = ClaudeRequest(system: [AutoDraftPolicy.systemPrompt],
+                                        user: AutoDraftPolicy.prompt(for: thread, accountEmail: "alex@example.com", accountName: "Alex"),
+                                        effort: .medium, schema: AutoDraftPolicy.schema)
+            return try await engine.decode(AutoDraftPolicy.Decision.self, from: request)
+        }
+        let question = try await decide("Hoi Alex\n\nHast du am Donnerstag um 10 Zeit für einen Kaffee?\n\nGruss\nJames",
+                                        from: "james@example.com", name: "James Wilson")
+        #expect(question.needsReply)
+        #expect(question.reply.contains("Donnerstag") || question.reply.lowercased().contains("kaffee"))
+        print("LIVE question:", question)
+
+        let receipt = try await decide("Vielen Dank für Ihre Bestellung #4411. Ihre Zahlung von CHF 42.00 ist eingegangen.",
+                                       from: "orders@shop.example", name: "Shop")
+        #expect(!receipt.needsReply)
+        print("LIVE receipt:", receipt)
+    }
+}

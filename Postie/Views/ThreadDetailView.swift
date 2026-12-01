@@ -73,6 +73,7 @@ struct ThreadDetailView: View {
                         }
                         .id(message.id)
                     }
+                    ClaudeDraftCard(threadID: thread.id)
                 }
                 .scrollTargetLayout()
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in

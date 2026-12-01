@@ -30,6 +30,19 @@ struct ClaudeSettingsView: View {
                 Text("Claude")
             }
 
+            Section("In the app") {
+                Toggle(isOn: $settings.autoDraftReplies) {
+                    Text("Draft replies automatically")
+                    Text("For new mail from people you’ve written to before. Drafts are saved in Gmail and never send by themselves.")
+                }
+                if settings.isEnabled, settings.autoDraftReplies, let error = ClaudeDrafter.shared.lastError {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
+            }
+            .disabled(!settings.isEnabled)
+
             ExcludedLabelsSection(accounts: accounts, settings: settings)
         }
         .formStyle(.grouped)

@@ -9,6 +9,7 @@ final class ClaudeSettings {
         static let isEnabled = "claude.enabled"
         static let excludedLabels = "claude.excludedLabels"
         static let backend = "claude.backend"
+        static let autoDraftReplies = "claude.autoDraftReplies"
     }
 
     /// Who pays: the Claude subscription this Mac is signed in to (through Claude Code), or an API key.
@@ -31,6 +32,11 @@ final class ClaudeSettings {
 
     var backend: Backend {
         didSet { defaults.set(backend.rawValue, forKey: Key.backend) }
+    }
+
+    /// Draft replies to new mail from people the user has written to. Only matters while Claude is on.
+    var autoDraftReplies: Bool {
+        didSet { defaults.set(autoDraftReplies, forKey: Key.autoDraftReplies) }
     }
 
     private(set) var helperStatus: ClaudeCodeHelper.Status
@@ -56,6 +62,7 @@ final class ClaudeSettings {
         helperStatus = checkHelper()
         backend = defaults.string(forKey: Key.backend).flatMap(Backend.init) ?? .subscription
         isEnabled = defaults.bool(forKey: Key.isEnabled)
+        autoDraftReplies = defaults.object(forKey: Key.autoDraftReplies) as? Bool ?? true
         excludedLabels = defaults.stringArray(forKey: Key.excludedLabels) ?? []
         do { hasAPIKey = !(try keyStore.load() ?? "").isEmpty }
         catch { keyError = error.localizedDescription }
