@@ -21,20 +21,20 @@ struct LanesSidebar: View {
                     if state.count(.other) > 0 { categoryRow(.other) }
 
                     if MarketingFilter.isOn {
-                        header("Filtered out").padding(.top, 14)
+                        header("Filtered out").padding(.top, 18)
                         row(title: String(localized: "Marketing"), symbol: "eye.slash", color: LaneTokens.tertiaryText,
                             count: state.marketingCount, selected: hub.searchQuery == MarketingFilter.hiddenMailQuery,
                             faded: true, action: state.showMarketing)
                             .help("Marketing mail kept out of the Overview")
                     }
 
-                    header("Accounts").padding(.top, 14)
+                    header("Accounts").padding(.top, 18)
                     ForEach(state.accountIDs, id: \.self) { id in
                         accountRow(id)
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.top, 16)
+                .padding(.horizontal, 8)
+                .padding(.top, 14)
             }
             .scrollIndicators(.never)
 
@@ -49,10 +49,10 @@ struct LanesSidebar: View {
 
     private func header(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: 12))
-            .foregroundStyle(LaneTokens.secondaryText)
-            .padding(.horizontal, 8)
-            .padding(.bottom, 6)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(LaneTokens.tertiaryText)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -67,21 +67,22 @@ struct LanesSidebar: View {
                      faded: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                IconCard(symbol: symbol, color: color, faded: faded)
+                IconCard(symbol: symbol, color: color, size: 26, faded: faded)
                 Text(title)
-                    .font(.system(size: 14, weight: selected ? .semibold : .regular))
+                    .font(.system(size: 13.5, weight: selected ? .semibold : .regular))
                     .foregroundStyle(faded ? LaneTokens.secondaryText : LaneTokens.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if count > 0 {
                     Text("\(count)")
-                        .font(.system(size: 13, weight: faded ? .regular : .semibold))
-                        .foregroundStyle(faded ? LaneTokens.tertiaryText : LaneTokens.primaryText)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(faded ? LaneTokens.tertiaryText : selected ? LaneTokens.primaryText : LaneTokens.secondaryText)
                         .monospacedDigit()
                 }
             }
-            .padding(.horizontal, 8)
-            .frame(height: 40)
+            .padding(.leading, 6)
+            .padding(.trailing, 10)
+            .frame(height: 38)
             .background {
                 if selected { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LaneTokens.selectedRow) }
             }
@@ -105,7 +106,7 @@ struct LanesSidebar: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 9)
             .frame(height: 34)
             .background {
                 if selected { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(LaneTokens.selectedRow) }
@@ -122,7 +123,7 @@ struct LanesSidebar: View {
         return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "sparkles")
                 .font(.system(size: 11))
-                .foregroundStyle(LaneTokens.primaryText)
+                .foregroundStyle(LaneTokens.secondaryText)
                 .padding(.top, 2)
             Group {
                 if let refreshed = hub.lastRefreshed {
@@ -136,8 +137,9 @@ struct LanesSidebar: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(LaneTokens.note, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .padding(10)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(LaneTokens.note, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(8)
     }
 }

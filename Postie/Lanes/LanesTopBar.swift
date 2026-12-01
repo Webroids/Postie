@@ -69,7 +69,7 @@ struct LanesTopBar: View {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(isOtherFolder ? LaneTokens.primaryText : LaneTokens.secondaryText)
-                    .frame(width: 30, height: 32)
+                    .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)
@@ -78,8 +78,8 @@ struct LanesTopBar: View {
             .fixedSize()
             .help("Outbox, Junk and Trash")
         }
-        .padding(4)
-        .background(LaneTokens.track, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(3)
+        .background(LaneTokens.track, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     private var isOtherFolder: Bool { [.outbox, .junk, .trash].contains(hub.mailbox) }
@@ -106,8 +106,8 @@ struct LanesTopBar: View {
         return Button { state.choose(tab) } label: {
             HStack(spacing: 6) {
                 Text(tab.title)
-                    .font(.system(size: 15, weight: selected ? .medium : .regular))
-                    .foregroundStyle(LaneTokens.primaryText)
+                    .font(.system(size: 14, weight: selected ? .medium : .regular))
+                    .foregroundStyle(selected ? LaneTokens.primaryText : LaneTokens.secondaryText)
                 if let count = count(for: tab), count > 0 {
                     Text("\(count)")
                         .font(.system(size: 12))
@@ -115,11 +115,11 @@ struct LanesTopBar: View {
                         .monospacedDigit()
                 }
             }
-            .padding(.horizontal, 15)
-            .frame(height: 34)
+            .padding(.horizontal, 14)
+            .frame(height: 30)
             .background {
                 if selected {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(LaneTokens.panel)
+                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(LaneTokens.segment)
                         .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
                 }
             }
@@ -153,10 +153,10 @@ struct LanesTopBar: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(width: 260, height: 38)
-        .background(LaneTokens.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .frame(width: 260, height: 36)
+        .background(LaneTokens.track, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .strokeBorder(searchIsFocused ? LaneTokens.ink.opacity(0.5) : LaneTokens.border))
+            .strokeBorder(searchIsFocused ? LaneTokens.ink.opacity(0.4) : Color.clear))
         .background {
             Button("Search") { searchIsFocused = true }
                 .keyboardShortcut("k", modifiers: .command)

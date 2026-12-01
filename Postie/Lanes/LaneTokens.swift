@@ -5,28 +5,36 @@ import SwiftUI
 /// dark values are derived so the same hierarchy (grey surface, lighter panels, crisp borders) holds.
 enum LaneTokens {
     /// The window surface the top bar sits on.
-    static let surface = Color(light: 0xF7F7F7, dark: 0x161616)
+    static let surface = Color(light: 0xF5F5F5, dark: 0x0F0F10)
     /// Panels: sidebar, main panel, reader.
-    static let panel = Color(light: 0xFFFFFF, dark: 0x1E1E1E)
-    static let border = Color(light: 0xE6E6E6, dark: 0x333333)
+    static let panel = Color(light: 0xFFFFFF, dark: 0x18181A)
+    /// Mail cards and other raised tiles inside a panel. In dark mode a step lighter than the panel.
+    static let card = Color(light: 0xFFFFFF, dark: 0x1F1F22)
+    /// Hovered card.
+    static let cardHover = Color(light: 0xFAFAFA, dark: 0x252528)
+    static let border = Color(light: 0xE6E6E6, dark: 0x28282B)
+    /// Card outlines: quieter than panel borders in dark mode, where the fill already lifts the card.
+    static let cardBorder = Color(light: 0xE8E8E8, dark: 0x2A2A2D)
     /// Pill tab track and other quiet fills.
-    static let track = Color(light: 0xF0F0F0, dark: 0x2A2A2A)
+    static let track = Color(light: 0xEFEFEF, dark: 0x222225)
+    /// The selected segment inside a track: white in light mode, a lifted grey in dark mode.
+    static let segment = Color(light: 0xFFFFFF, dark: 0x38383C)
     /// Selected sidebar row.
-    static let selectedRow = Color(light: 0xEDEDED, dark: 0x2E2E2E)
+    static let selectedRow = Color(light: 0xEDEDED, dark: 0x26262A)
     /// Selected card fill.
-    static let selectedCard = Color(light: 0xF3F3F3, dark: 0x2A2A2A)
+    static let selectedCard = Color(light: 0xF3F3F3, dark: 0x29292D)
     /// Grey boxes: Claude note, summary, sidebar footer card.
-    static let note = Color(light: 0xF5F5F5, dark: 0x262626)
+    static let note = Color(light: 0xF5F5F5, dark: 0x1F1F22)
     /// Black accents (New, Send, selected ring); white in dark mode.
     static let ink = Color(light: 0x111111, dark: 0xF2F2F2)
     /// Text on `ink`.
     static let onInk = Color(light: 0xFFFFFF, dark: 0x111111)
-    static let primaryText = Color(light: 0x1A1A1A, dark: 0xEDEDED)
-    static let secondaryText = Color(light: 0x8A8A8A, dark: 0x9A9A9A)
-    static let tertiaryText = Color(light: 0xB0B0B0, dark: 0x6E6E6E)
+    static let primaryText = Color(light: 0x1A1A1A, dark: 0xECECEE)
+    static let secondaryText = Color(light: 0x808080, dark: 0x9E9EA3)
+    static let tertiaryText = Color(light: 0xA8A8A8, dark: 0x707075)
 
     static let panelRadius: CGFloat = 16
-    static let cardRadius: CGFloat = 14
+    static let cardRadius: CGFloat = 12
     static let gap: CGFloat = 16
     static let sidebarWidth: CGFloat = 232
     static let laneWidth: CGFloat = 262

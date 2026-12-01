@@ -32,12 +32,13 @@ struct LanesOverview: View {
                     ForEach(lanes) { category in
                         // The id sits on the padded lane, so scrolling to it keeps the panel's margin.
                         LaneColumn(state: state, category: category, items: state.lane(category, in: items))
-                            .padding(.leading, category == lanes.first ? 20 : 16)
+                            .padding(.leading, category == lanes.first ? 24 : 16)
                             .id(category)
                     }
                 }
-                .padding(.trailing, 20)
-                .padding(.vertical, 20)
+                .padding(.trailing, 24)
+                .padding(.top, 18)
+                .padding(.bottom, 20)
             }
             .scrollIndicators(.automatic)
             .onChange(of: state.laneScrollRequest) {
@@ -69,28 +70,29 @@ private struct LaneColumn: View {
             HStack(spacing: 8) {
                 IconCard(symbol: category.symbol, color: category.color, size: 24)
                 Text(category.title)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(LaneTokens.primaryText)
                 Text("\(items.count)")
                     .font(.system(size: 13))
                     .foregroundStyle(LaneTokens.tertiaryText)
+                    .monospacedDigit()
                 Spacer(minLength: 4)
                 if unread > 0 {
                     Text("\(unread) new")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .frame(height: 18)
-                        .background(category.color, in: Capsule())
+                        .foregroundStyle(category.color)
+                        .padding(.horizontal, 8)
+                        .frame(height: 20)
+                        .background(category.color.opacity(0.14), in: Capsule())
                 }
             }
             .frame(height: 28)
-            .padding(.bottom, 4)
+            .padding(.bottom, 2)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
             ScrollView(.vertical) {
-                LazyVStack(spacing: 10) {
+                LazyVStack(spacing: 8) {
                     ForEach(items.prefix(LanesOverview.cardLimit)) { item in
                         LaneCard(state: state, item: item, category: category)
                     }
@@ -103,7 +105,7 @@ private struct LaneColumn: View {
                         Text("Nothing here")
                             .font(.system(size: 12))
                             .foregroundStyle(LaneTokens.tertiaryText)
-                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .frame(maxWidth: .infinity, minHeight: 72)
                             .overlay(RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous)
                                 .strokeBorder(LaneTokens.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
                     }
@@ -129,13 +131,19 @@ struct LaneCard: View {
     let item: MergedConversation
     let category: MailCategory
 
+    @State private var isHovering = false
+
     private var isSelected: Bool { state.inbox.selectedIDs.contains(item.key) }
     private var isUnread: Bool { item.conversation.isUnread }
+
+    private var fill: Color {
+        isSelected ? LaneTokens.selectedCard : isHovering ? LaneTokens.cardHover : LaneTokens.card
+    }
 
     var body: some View {
         let message = item.latest
         Button { state.open(item.key) } label: {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     if isUnread {
                         Circle().fill(category.color).frame(width: 7, height: 7)
@@ -153,29 +161,34 @@ struct LaneCard: View {
                             .foregroundStyle(LaneTokens.tertiaryText)
                     }
                 }
+                .padding(.bottom, 3)
                 Text(item.conversation.subject)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13, weight: isUnread ? .medium : .regular))
                     .foregroundStyle(LaneTokens.primaryText)
                     .lineLimit(1)
+                    .padding(.bottom, 4)
                 Text(item.previewText)
                     .font(.system(size: 12))
+                    .lineSpacing(1.5)
                     .foregroundStyle(LaneTokens.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if state.hasClaudeDraft(item) {
-                    DraftReadyTag().padding(.top, 4)
+                    DraftReadyTag().padding(.top, 8)
                 }
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.top, 12)
+            .padding(.bottom, 13)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isSelected ? LaneTokens.selectedCard : LaneTokens.panel,
-                        in: RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous))
+            .background(fill, in: RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous)
-                .strokeBorder(isSelected ? LaneTokens.ink : LaneTokens.border, lineWidth: isSelected ? 2 : 1))
+                .strokeBorder(isSelected ? LaneTokens.ink.opacity(0.9) : LaneTokens.cardBorder, lineWidth: isSelected ? 1.5 : 1))
+            .animation(.easeOut(duration: 0.12), value: isHovering)
             .contentShape(RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
         .contextMenu { LaneContextMenu(state: state, item: item) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)

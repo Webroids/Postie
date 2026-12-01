@@ -6,15 +6,26 @@ struct IconCard: View {
     var color: Color = LaneTokens.primaryText
     var size: CGFloat = 28
     var faded = false
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.29, style: .continuous)
+        let tint = faded ? LaneTokens.tertiaryText : color
         Image(systemName: symbol)
             .font(.system(size: size * 0.46, weight: .medium))
-            .foregroundStyle(faded ? LaneTokens.tertiaryText : color)
+            .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(LaneTokens.panel, in: RoundedRectangle(cornerRadius: size * 0.29, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous).strokeBorder(LaneTokens.border))
-            .shadow(color: .black.opacity(0.05), radius: 1.5, y: 1)
+            .background {
+                // Light: white card with a hairline, as in the Figma file. Dark: a soft tint of the
+                // category colour, because a bordered dark tile on a dark panel reads as noise.
+                if colorScheme == .dark {
+                    shape.fill(tint.opacity(faded ? 0.10 : 0.16))
+                } else {
+                    shape.fill(LaneTokens.panel)
+                        .overlay(shape.strokeBorder(LaneTokens.border))
+                        .shadow(color: .black.opacity(0.05), radius: 1.5, y: 1)
+                }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -130,7 +141,7 @@ struct InkButtonStyle: ButtonStyle {
             .font(.system(size: 14, weight: .medium))
             .foregroundStyle(LaneTokens.onInk)
             .padding(.horizontal, 14)
-            .frame(height: 34)
+            .frame(height: 32)
             .background(LaneTokens.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
@@ -146,8 +157,8 @@ struct OutlineButtonStyle: ButtonStyle {
             .foregroundStyle(selected ? LaneTokens.onInk : LaneTokens.primaryText)
             .padding(.horizontal, 12)
             .frame(height: height)
-            .background(selected ? LaneTokens.ink : LaneTokens.panel, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Color.clear : LaneTokens.border))
+            .background(selected ? LaneTokens.ink : LaneTokens.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(selected ? Color.clear : LaneTokens.cardBorder))
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(Rectangle())
     }
@@ -176,7 +187,7 @@ struct LayoutSwitch: View {
                 .frame(height: 28)
                 .background {
                     if selected {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(LaneTokens.panel)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous).fill(LaneTokens.segment)
                             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
                     }
                 }

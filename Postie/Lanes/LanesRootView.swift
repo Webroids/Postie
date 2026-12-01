@@ -147,7 +147,7 @@ struct LanesMainPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             LanesPanelHeader(state: state)
-            Divider().overlay(LaneTokens.border)
+            Rectangle().fill(LaneTokens.border).frame(height: 1)
             HStack(spacing: 0) {
                 Group {
                     if state.showsLanes {
@@ -204,8 +204,8 @@ struct LanesPanelHeader: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .frame(height: 62)
+        .padding(.horizontal, 24)
+        .frame(height: 64)
     }
 
     private var title: String {

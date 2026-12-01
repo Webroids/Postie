@@ -141,7 +141,7 @@ private struct ReaderModeSwitch: View {
                 .frame(width: 34, height: 28)
                 .background {
                     if selected {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(LaneTokens.panel)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(LaneTokens.segment)
                             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
                     }
                 }
