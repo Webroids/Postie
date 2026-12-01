@@ -291,6 +291,12 @@ private extension LanesRootView {
         case "reader":
             state.choose(category: .clients)
             if let first { state.open(first.key) }
+        case "chat":
+            state.choose(category: .clients)
+            if let first {
+                state.chatThreads.insert(first.key)
+                state.open(first.key)
+            }
         case "list":
             state.choose(.allInboxes)
         case "composer":

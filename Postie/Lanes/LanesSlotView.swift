@@ -48,6 +48,11 @@ struct LanesReader: View {
                 SquareIconButton(symbol: "arrowshape.turn.up.left.2", label: "Reply All", action: actions.replyAll)
                 SquareIconButton(symbol: "arrowshape.turn.up.right", label: "Forward", action: actions.forward)
                 Spacer(minLength: 8)
+                if let key = model.selectedID {
+                    ReaderModeSwitch(isChat: state.chatThreads.contains(key)) { chat in
+                        if chat { state.chatThreads.insert(key) } else { state.chatThreads.remove(key) }
+                    }
+                }
                 SquareIconButton(symbol: "clock", label: "Snooze (not available yet)", action: nil)
                 SquareIconButton(symbol: model.selected?.conversation.isStarred == true ? "star.fill" : "star",
                                  label: "Flag", action: actions.toggleFlag)
@@ -61,12 +66,19 @@ struct LanesReader: View {
             if let key = model.selectedID, let item = hub.list[key] {
                 header(item)
                     .padding(.horizontal, 32)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 12)
             }
 
-            ConversationDetailView(model: model)
-                .environment(\.hidesConversationHeader, true)
-                .environment(\.threadContentInset, 32)
+            if let key = model.selectedID, state.chatThreads.contains(key) {
+                if let conversation = hub.openConversation(for: key), conversation.messages.allSatisfy(\.bodyLoaded) {
+                    LanesThreadChatView(hub: hub, key: key, conversation: conversation)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            } else {
+                ConversationDetailView(model: model)
+                    .environment(\.usesLanesThread, true)
+            }
         }
     }
 
@@ -103,5 +115,40 @@ struct LanesReader: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// Mail | Chat for the open thread: chat shows the same messages as bubbles, without quotes and signatures.
+private struct ReaderModeSwitch: View {
+    let isChat: Bool
+    let choose: (Bool) -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            segment("envelope", "Mail", selected: !isChat) { choose(false) }
+            segment("bubble.left.and.bubble.right", "Chat", selected: isChat) { choose(true) }
+        }
+        .padding(2)
+        .background(LaneTokens.track, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .help("Show this thread as mail or as a chat")
+    }
+
+    private func segment(_ symbol: String, _ title: LocalizedStringKey, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(selected ? LaneTokens.primaryText : LaneTokens.secondaryText)
+                .frame(width: 34, height: 28)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(LaneTokens.panel)
+                            .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

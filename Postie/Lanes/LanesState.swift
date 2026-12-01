@@ -65,6 +65,8 @@ final class LanesState {
     var filters: Set<ListFilter> = []
     var listCategories: Set<MailCategory> = []
     var composer: ComposeDraft?
+    /// Threads the user switched to chat view in the reader.
+    var chatThreads: Set<ConversationKey> = []
     /// Bumped to scroll the lanes to the chosen category.
     private(set) var laneScrollRequest = 0
     @ObservationIgnored let ownAddresses: () -> Set<String>

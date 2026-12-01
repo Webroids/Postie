@@ -128,6 +128,44 @@ enum EmailHTMLPolicy {
     (() => {
         let lastHeight = -1;
         const root = document.documentElement;
+        function postieOutlookQuote() {
+            const header = /^\\s*(from|von|de|da|van)\\s*:/i;
+            const sent = /(sent|gesendet|date|datum|envoyé|inviato|verzonden)\\s*:/i;
+            let start = document.querySelector('#divRplyFwdMsg, #appendonsend');
+            if (!start) {
+                for (const element of document.body.querySelectorAll('p, div, span, b, font, td')) {
+                    const text = element.textContent || '';
+                    if (header.test(text) && sent.test(text.slice(0, 400))) {
+                        // Document order: the outermost block that starts with the header.
+                        start = element;
+                        break;
+                    }
+                }
+            }
+            if (!start || start === document.body) { return null; }
+            while (start.parentElement && start.parentElement !== document.body
+                   && start.parentElement.firstElementChild === start
+                   && (start.parentElement.textContent || '').trim().startsWith((start.textContent || '').trim().slice(0, 20))) {
+                start = start.parentElement;
+            }
+            // A rule or bordered divider right before the header belongs to the history.
+            let previous = start.previousElementSibling;
+            while (previous && (previous.tagName === 'HR' || (!previous.textContent.trim() && !previous.querySelector('img')))) {
+                start = previous;
+                previous = start.previousElementSibling;
+            }
+            const nodes = [];
+            for (let sibling = start; sibling; sibling = sibling.nextSibling) { nodes.push(sibling); }
+            for (let ancestor = start.parentNode; ancestor && ancestor !== document.body; ancestor = ancestor.parentNode) {
+                for (let sibling = ancestor.nextSibling; sibling; sibling = sibling.nextSibling) { nodes.push(sibling); }
+            }
+            if (!nodes.length) { return null; }
+            const wrapper = document.createElement('div');
+            wrapper.dataset.postieQuote = '';
+            start.parentNode.insertBefore(wrapper, start);
+            for (const item of nodes) { wrapper.appendChild(item); }
+            return wrapper;
+        }
         // Simple correspondence gets a comfortable reading measure. Leave authored layouts,
         // images, tables and code alone rather than squeezing newsletters or receipts.
         const authoredLayout = 'style, table, img, pre, [width], [style*="width" i]';
@@ -150,7 +188,10 @@ enum EmailHTMLPolicy {
         // Quoted history is collapsed behind a "..." button, as other mail clients do. Only the first,
         // outermost quote is handled (nested ones stay inside it), and only when the message has
         // content of its own before it, so a message that is only a quote is shown as is.
-        const quote = document.querySelector('div.gmail_quote, blockquote[type=cite], div.yahoo_quoted');
+        let quote = document.querySelector('div.gmail_quote, blockquote[type=cite], div.yahoo_quoted');
+        // Outlook and many others write no quote element: the history starts at a "From:/Von:" header
+        // block (often after a rule) and runs to the end. Fold that into one wrapper so it collapses too.
+        if (!quote) { quote = postieOutlookQuote(); }
         if (quote) {
             const before = document.createRange();
             before.setStart(document.body, 0);

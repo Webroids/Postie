@@ -11,9 +11,6 @@ struct ThreadDetailView: View {
     @State private var scrollPosition: ScrollPosition
     @State private var viewportHeight: CGFloat = 0
     @State private var followsLatestLayout = true
-    // Lanes design: the reader draws its own subject header and wider margins.
-    @Environment(\.hidesConversationHeader) private var hidesHeader
-    @Environment(\.threadContentInset) private var contentInset
 
     init(thread: MailThread, canToggleStar: Bool = true, toggleStar: @escaping () -> Void, openDraft: (() -> Void)? = nil,
          accountEmail: String? = nil, showsAccountContext: Bool = false) {
@@ -37,13 +34,11 @@ struct ThreadDetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !hidesHeader {
-                ConversationHeaderView(thread: thread, canToggleStar: canToggleStar,
-                                       isDraft: openDraft != nil, toggleStar: toggleStar,
-                                       isShowingHistory: isShowingHistory, navigateHistory: navigateHistory,
-                                       accountEmail: showsAccountContext ? accountEmail : nil)
-                Divider()
-            }
+            ConversationHeaderView(thread: thread, canToggleStar: canToggleStar,
+                                   isDraft: openDraft != nil, toggleStar: toggleStar,
+                                   isShowingHistory: isShowingHistory, navigateHistory: navigateHistory,
+                                   accountEmail: showsAccountContext ? accountEmail : nil)
+            Divider()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -87,7 +82,7 @@ struct ThreadDetailView: View {
                           thread.messages.count > 1, let latest = thread.latestMessage else { return }
                     scrollPosition.scrollTo(id: latest.id, anchor: .top)
                 }
-                .padding(contentInset)
+                .padding(20)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             // Stop following layout changes as soon as the user scrolls or expands history.

@@ -196,7 +196,10 @@ struct EmailHTMLTests {
     @Test("Quoted history is collapsed behind a button that expands it", arguments: [
         "<div>Thanks!</div><div class=\"gmail_quote\"><div>On Monday, Ann wrote:</div><blockquote>Earlier text</blockquote></div>",
         "<div>Thanks!</div><blockquote type=\"cite\"><div>On Monday, Ann wrote:</div>Earlier text</blockquote>",
-        "<div>Thanks!</div><div class=\"yahoo_quoted\">On Monday, Ann wrote: Earlier text</div>"
+        "<div>Thanks!</div><div class=\"yahoo_quoted\">On Monday, Ann wrote: Earlier text</div>",
+        // Outlook: no quote element, only a rule and a header block, here nested inside the message's own div.
+        "<div><p>Thanks!</p><hr><p><b>Von:</b> Ann<br><b>Gesendet:</b> Montag<br><b>Betreff:</b> Hi</p><p>Earlier text</p></div>",
+        "<div>Thanks!</div><div id=\"divRplyFwdMsg\"><b>From:</b> Ann<br><b>Sent:</b> Monday</div><div>Earlier text</div>"
     ])
     func quotedHistoryCollapses(html: String) async throws {
         let page = BrowserFixture()

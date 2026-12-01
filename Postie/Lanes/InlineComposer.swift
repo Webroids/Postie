@@ -1,12 +1,5 @@
 import SwiftUI
 
-extension EnvironmentValues {
-    /// The Lanes reader draws its own subject header above the thread.
-    @Entry var hidesConversationHeader = false
-    /// Margin around the messages of a thread.
-    @Entry var threadContentInset: CGFloat = 20
-}
-
 /// What the main window gives a composer shown in its reader slot.
 struct InlineComposerChrome {
     /// The W / C letter and whether it is the first account, for the From row.

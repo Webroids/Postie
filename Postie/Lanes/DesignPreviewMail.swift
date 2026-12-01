@@ -99,8 +99,25 @@ final class DesignPreviewMail: GmailSyncReading, GmailMutating, GmailSearching {
         Lea Brunner
         Keller Metallbau AG
         """
+        let leaHTML = "<div><p>Grüezi Herr Reutimann</p><p>Vielen Dank für die erste Version der Offerte. Wir haben sie im Team besprochen und sind grundsätzlich sehr zufrieden.</p><p>Könnten Sie uns die überarbeitete Offerte bis Freitag schicken?</p><p>Freundliche Grüsse<br>Lea Brunner</p>"
+            + "<hr><p><b>Von:</b> Samuel Reutimann &lt;samuel@webroids.com&gt;<br><b>Gesendet:</b> Montag, 1. Dezember 2026 07:10<br><b>An:</b> Lea Brunner<br><b>Betreff:</b> Re: Offerte Website-Relaunch</p>"
+            + "<p>Hallo Frau Brunner</p><p>Hier die erste Version der Offerte.</p><p>Liebe Grüsse<br>Samuel</p></div>"
+        func earlier(_ id: String, _ name: String, _ email: String, _ date: Date, _ body: String) -> GmailMessage {
+            GmailMessage(id: id, senderName: name, senderEmail: email, recipient: "", cc: "", date: date,
+                         snippet: body, body: body, labelIDs: ["INBOX"])
+        }
+        var lea = make("lea", w, "Lea Brunner", "lea.brunner@keller-metallbau.ch", "Offerte Website-Relaunch", "Könnten Sie uns die überarbeitete Offerte bis Freitag schicken?", at(0, 8, 12), "L_clients", unread: true, body: leaBody, attachment: "Offerte_Relaunch_v1.pdf")
+        var latest = lea.conversation.messages[0]
+        latest.htmlBody = leaHTML
+        lea = Sample(account: w, conversation: GmailConversation(id: "lea", subject: lea.conversation.subject, messages: [
+            earlier("lea-1", "Lea Brunner", "lea.brunner@keller-metallbau.ch", at(40, 17, 13), "Hallo Samuel\n\nWir möchten unsere Website neu machen. Hätten Sie Zeit für ein Gespräch?"),
+            earlier("lea-2", "Samuel Reutimann", "samuel@webroids.com", at(36, 17, 11), "Hallo Frau Brunner\n\nSehr gerne. Passt Donnerstag um 10 Uhr?\n\nAm 22.10.2026 um 17:13 schrieb Lea Brunner <lea.brunner@keller-metallbau.ch>:\n> Wir möchten unsere Website neu machen."),
+            earlier("lea-3", "Lea Brunner", "lea.brunner@keller-metallbau.ch", at(36, 17, 15), "Hi Samuel, Donnerstag passt bestens."),
+            earlier("lea-4", "Samuel Reutimann", "samuel@webroids.com", at(1, 7, 10), "Hallo Frau Brunner\n\nHier die erste Version der Offerte.\n\nLiebe Grüsse\nSamuel"),
+            latest,
+        ]))
         return [
-            make("lea", w, "Lea Brunner", "lea.brunner@keller-metallbau.ch", "Offerte Website-Relaunch", "Könnten Sie uns die überarbeitete Offerte bis Freitag schicken?", at(0, 8, 12), "L_clients", unread: true, body: leaBody, attachment: "Offerte_Relaunch_v1.pdf"),
+            lea,
             make("thomas", w, "Thomas Gerber", "thomas@gerber-holzbau.ch", "Feedback zur Startseite", "Zwei kleine Punkte zum Hero-Bereich: das Bild etwas heller und der Button …", at(1, 16, 2), "L_clients", unread: true),
             make("david", w, "David Schmid", "d.schmid@schmid-ag.ch", "Re: Wartungsvertrag", "Unterschrieben zurück, siehe Anhang.", at(3, 10, 0), "L_clients"),
             make("claudia", w, "Claudia Kunz", "claudia@kunz-physio.ch", "Texte für Über uns", "Anbei die finalen Texte als Word.", at(4, 9, 30), "L_clients"),

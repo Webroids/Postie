@@ -88,6 +88,7 @@ private struct GmailConversationView: View {
     let toggleStar: () -> Void
     let openDraft: (() -> Void)?
     let showsAccountContext: Bool
+    @Environment(\.usesLanesThread) private var usesLanesThread
 
     init(conversation: GmailConversation, mailbox: Mailbox, hub: MailHub, key: ConversationKey,
          canToggleStar: Bool, toggleStar: @escaping () -> Void, openDraft: (() -> Void)?) {
@@ -102,11 +103,20 @@ private struct GmailConversationView: View {
     }
 
     var body: some View {
-        ThreadDetailView(
-            thread: ClaudeDrafter.shared.hidingDraft(in: conversation).presentation(includingBodies: true, mailbox: mailbox),
-            canToggleStar: canToggleStar, toggleStar: toggleStar, openDraft: openDraft, accountEmail: accountEmail,
-            showsAccountContext: showsAccountContext
-        )
+        Group {
+            if usesLanesThread {
+                LanesThreadView(
+                    thread: ClaudeDrafter.shared.hidingDraft(in: conversation).presentation(includingBodies: true, mailbox: mailbox),
+                    accountEmail: accountEmail, openDraft: openDraft
+                )
+            } else {
+                ThreadDetailView(
+                    thread: ClaudeDrafter.shared.hidingDraft(in: conversation).presentation(includingBodies: true, mailbox: mailbox),
+                    canToggleStar: canToggleStar, toggleStar: toggleStar, openDraft: openDraft, accountEmail: accountEmail,
+                    showsAccountContext: showsAccountContext
+                )
+            }
+        }
         .environment(\.calendarModel, calendarModel)
         .task(id: calendarModel.loadRequest(for: conversation)) {
             await calendarModel.load(conversation)
