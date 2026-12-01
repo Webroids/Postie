@@ -166,3 +166,18 @@ extension ClaudeCodeLiveTests {
         print("LIVE receipt:", receipt)
     }
 }
+
+extension ClaudeCodeLiveTests {
+    @Test func chatSuggestionsAreShortAndVaried() async throws {
+        let bubbles = [
+            ChatBubble(id: "1", accountID: "a", threadID: "t", isMine: true, text: "Bist du nächste Woche in Zürich?", date: .now.addingTimeInterval(-3600)),
+            ChatBubble(id: "2", accountID: "a", threadID: "t", isMine: false, text: "Ja! Hättest du am Donnerstag um 10 Zeit für einen Kaffee?", date: .now)
+        ]
+        let request = ClaudeRequest(system: [ChatSuggestionPrompt.system], user: ChatSuggestionPrompt.prompt(bubbles, name: "James"),
+                                    effort: .low, schema: ChatSuggestionPrompt.schema)
+        let result = try await ClaudeCodeEngine().decode(ChatSuggestionPrompt.Result.self, from: request)
+        #expect(result.replies.count == 3)
+        #expect(result.replies.allSatisfy { $0.split(separator: " ").count <= 10 })
+        print("LIVE chips:", result.replies)
+    }
+}

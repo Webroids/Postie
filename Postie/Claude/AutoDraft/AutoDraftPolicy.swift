@@ -7,7 +7,7 @@ nonisolated enum AutoDraftPolicy {
     static let maximumAge: TimeInterval = 2 * 24 * 3600
     /// Gmail's tabs for mail that is not from a person.
     static let skippedLabels: Set<String> = ["SPAM", "TRASH", "CATEGORY_PROMOTIONS", "CATEGORY_SOCIAL", "CATEGORY_UPDATES", "CATEGORY_FORUMS"]
-    private static let automatedSenderParts = ["noreply", "no-reply", "donotreply", "do-not-reply", "mailer-daemon", "postmaster", "notifications", "notification@", "bounce", "newsletter"]
+    private static let automatedSenderParts = ["noreply", "no-reply", "no_reply", "donotreply", "do-not-reply", "mailer-daemon", "postmaster", "notifications", "notification@", "bounce", "newsletter"]
 
     enum Skip: Equatable {
         case notInInbox, read, tooOld, lastMessageIsMine, hasDraft, automatedSender, skippedCategory

@@ -48,7 +48,7 @@ struct GmailInboxView: View {
             MailboxSidebar(selection: mailboxSelection, badges: hub.sidebarBadges)
                 .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
         } content: {
-            ConversationListView(model: model, listIsFocused: $listIsFocused)
+            InboxColumn(model: model, kind: .list) { ConversationListView(model: model, listIsFocused: $listIsFocused) }
                 .navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 440)
                 .overlay(alignment: .bottom) {
                     MailStatusTray(removal: model.removalNotice,
@@ -58,13 +58,14 @@ struct GmailInboxView: View {
                                    dismissQueued: hub.dismissQueuedMessageNotice)
                 }
         } detail: {
-            ConversationDetailView(model: model)
+            InboxColumn(model: model, kind: .detail) { ConversationDetailView(model: model) }
                 .navigationSplitViewColumnWidth(min: 420, ideal: 620)
         }
         .navigationTitle(hub.mailbox.title)
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search")
         .searchFocused($searchIsFocused)
         .toolbar { MailToolbar(actions: actions) }
+        .toolbar { InboxViewModeToolbar(hub: hub) }
         .focusedSceneValue(\.mailActions, actions)
         .onChange(of: undoManager, initial: true) { model.undoManager = undoManager }
         // Each message gets its own window, so the mailbox stays usable while writing.

@@ -148,6 +148,7 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKey.conversationListTextSize) private var listTextSize = ConversationListTextSize.defaultSize
     var body: some View {
         Form {
+            InboxViewModeSetting()
             Section {
                 Picker("Message list text size", selection: $listTextSize) {
                     ForEach(ConversationListTextSize.range, id: \.self) { size in

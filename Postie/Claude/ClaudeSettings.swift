@@ -10,6 +10,7 @@ final class ClaudeSettings {
         static let excludedLabels = "claude.excludedLabels"
         static let backend = "claude.backend"
         static let autoDraftReplies = "claude.autoDraftReplies"
+        static let replySuggestions = "claude.replySuggestions"
     }
 
     /// Who pays: the Claude subscription this Mac is signed in to (through Claude Code), or an API key.
@@ -39,6 +40,11 @@ final class ClaudeSettings {
         didSet { defaults.set(autoDraftReplies, forKey: Key.autoDraftReplies) }
     }
 
+    /// Three short reply options above the chat view's input.
+    var replySuggestions: Bool {
+        didSet { defaults.set(replySuggestions, forKey: Key.replySuggestions) }
+    }
+
     private(set) var helperStatus: ClaudeCodeHelper.Status
 
     private(set) var hasAPIKey = false
@@ -63,6 +69,7 @@ final class ClaudeSettings {
         backend = defaults.string(forKey: Key.backend).flatMap(Backend.init) ?? .subscription
         isEnabled = defaults.bool(forKey: Key.isEnabled)
         autoDraftReplies = defaults.object(forKey: Key.autoDraftReplies) as? Bool ?? true
+        replySuggestions = defaults.object(forKey: Key.replySuggestions) as? Bool ?? true
         excludedLabels = defaults.stringArray(forKey: Key.excludedLabels) ?? []
         do { hasAPIKey = !(try keyStore.load() ?? "").isEmpty }
         catch { keyError = error.localizedDescription }
