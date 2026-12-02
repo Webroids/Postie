@@ -136,3 +136,48 @@ final class CategoryDirectory {
         CategoryRules.placement(labelIDs: item.conversation.labelIDs, table: tables[item.key.accountID] ?? [:])
     }
 }
+
+/// The Overview's lanes: what a conversation asks of the user, not what it is about.
+/// The sidebar already sorts by category, so the lanes sort by what to do next.
+nonisolated enum MailIntent: String, CaseIterable, Identifiable, Sendable {
+    case needsReply, waiting, meetings, receipts, info
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .needsReply: String(localized: "Needs reply", comment: "Overview lane")
+        case .waiting: String(localized: "Waiting on them", comment: "Overview lane: the user wrote last")
+        case .meetings: String(localized: "Meetings", comment: "Overview lane")
+        case .receipts: String(localized: "Receipts & bills", comment: "Overview lane")
+        case .info: String(localized: "FYI", comment: "Overview lane: mail to read, nothing to do")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .needsReply: "arrowshape.turn.up.left"
+        case .waiting: "hourglass"
+        case .meetings: "calendar"
+        case .receipts: "doc.text"
+        case .info: "info.circle"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .needsReply: Color(hex: 0xFF9F0A)
+        case .waiting: Color(hex: 0x0A84FF)
+        case .meetings: Color(hex: 0xBF5AF2)
+        case .receipts: Color(hex: 0x30D158)
+        case .info: Color(hex: 0x8E8E93)
+        }
+    }
+
+    var emptyText: String {
+        switch self {
+        case .needsReply: String(localized: "All answered", comment: "Empty Overview lane")
+        default: String(localized: "Nothing here", comment: "Empty Overview lane")
+        }
+    }
+}

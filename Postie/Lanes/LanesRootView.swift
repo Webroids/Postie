@@ -136,7 +136,8 @@ extension LaneSlot {
 
 enum LaneTitle {
     @MainActor static func window(_ state: LanesState) -> String {
-        state.hub.mailbox == .inbox ? state.tab.title : state.hub.mailbox.title
+        if state.showsLanes, let category = state.category { return category.title }
+        return state.hub.mailbox == .inbox ? state.tab.title : state.hub.mailbox.title
     }
 }
 
@@ -236,7 +237,7 @@ struct LanesPanelHeader: View {
         if state.showsLanes, case .reader = state.slot, let key = state.inbox.selectedID, let item = hub.list[key] {
             return state.category(item).title + " · " + item.conversation.subject
         }
-        let items = state.visible
+        let items = state.showsLanes ? state.overviewItems : state.visible
         let unread = items.filter(\.conversation.isUnread).count
         switch hub.mailbox {
         case .inbox:

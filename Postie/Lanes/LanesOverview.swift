@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One column per category, scrolling sideways. Each lane shows its newest mail as cards.
+/// One column per intent (Needs reply, Waiting on them, …), scrolling sideways. The sidebar's category
+/// narrows every lane, so the lanes never repeat the sidebar.
 struct LanesOverview: View {
     let state: LanesState
     /// Cards per lane before "Show all".
@@ -8,32 +9,26 @@ struct LanesOverview: View {
 
     private var hub: MailHub { state.hub }
 
-    private var lanes: [MailCategory] {
-        let items = state.visible
-        var lanes = MailCategory.named
-        if !state.lane(.other, in: items).isEmpty { lanes.append(.other) }
-        return lanes
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy, to category: MailCategory?) {
-        guard let category else { return }
+    private func scroll(_ proxy: ScrollViewProxy, to intent: MailIntent?) {
+        guard let intent else { return }
         // After the reader's slide-in has changed the width.
         Task {
             try? await Task.sleep(for: .milliseconds(380))
-            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(category, anchor: .leading) }
+            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(intent, anchor: .leading) }
         }
     }
 
     var body: some View {
-        let items = state.visible
+        let items = state.overviewItems
+        let lanes = Dictionary(grouping: items, by: state.intent)
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
-                    ForEach(lanes) { category in
+                    ForEach(MailIntent.allCases) { intent in
                         // The id sits on the padded lane, so scrolling to it keeps the panel's margin.
-                        LaneColumn(state: state, category: category, items: state.lane(category, in: items))
-                            .padding(.leading, category == lanes.first ? 24 : 16)
-                            .id(category)
+                        LaneColumn(state: state, intent: intent, items: lanes[intent] ?? [])
+                            .padding(.leading, intent == MailIntent.allCases.first ? 24 : 16)
+                            .id(intent)
                     }
                 }
                 .padding(.trailing, 24)
@@ -42,17 +37,19 @@ struct LanesOverview: View {
             }
             .scrollIndicators(.automatic)
             .onChange(of: state.laneScrollRequest) {
-                scroll(proxy, to: state.category ?? MailCategory.named.first)
+                scroll(proxy, to: MailIntent.allCases.first)
             }
             // When a card opens the reader, the lanes get narrower: keep the card's lane in view.
             .onChange(of: state.inbox.selectedID) { _, key in
                 guard let key, let item = hub.list[key] else { return }
-                scroll(proxy, to: state.category(item))
+                scroll(proxy, to: state.intent(item))
             }
             .overlay {
                 if items.isEmpty, !hub.isLoadingMailbox {
                     ContentUnavailableView("Inbox Zero", systemImage: "tray",
-                                           description: Text("Nothing in the Inbox right now."))
+                                           description: Text(state.category == nil
+                                               ? "Nothing in the Inbox right now."
+                                               : "Nothing in \(state.category!.title) right now."))
                 }
             }
         }
@@ -61,17 +58,20 @@ struct LanesOverview: View {
 
 private struct LaneColumn: View {
     let state: LanesState
-    let category: MailCategory
+    let intent: MailIntent
     let items: [MergedConversation]
+    @State private var showsAll = false
 
     var body: some View {
         let unread = items.filter(\.conversation.isUnread).count
+        let shown = showsAll ? items[...] : items.prefix(LanesOverview.cardLimit)
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                IconCard(symbol: category.symbol, color: category.color, size: 24)
-                Text(category.title)
+                IconCard(symbol: intent.symbol, color: intent.color, size: 24)
+                Text(intent.title)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(LaneTokens.primaryText)
+                    .lineLimit(1)
                 Text("\(items.count)")
                     .font(.system(size: 13))
                     .foregroundStyle(LaneTokens.tertiaryText)
@@ -80,10 +80,10 @@ private struct LaneColumn: View {
                 if unread > 0 {
                     Text("\(unread) new")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(category.color)
+                        .foregroundStyle(intent.color)
                         .padding(.horizontal, 8)
                         .frame(height: 20)
-                        .background(category.color.opacity(0.14), in: Capsule())
+                        .background(intent.color.opacity(0.14), in: Capsule())
                 }
             }
             .frame(height: 28)
@@ -93,16 +93,16 @@ private struct LaneColumn: View {
 
             ScrollView(.vertical) {
                 LazyVStack(spacing: 8) {
-                    ForEach(items.prefix(LanesOverview.cardLimit)) { item in
-                        LaneCard(state: state, item: item, category: category)
+                    ForEach(shown) { item in
+                        LaneCard(state: state, item: item, category: state.category(item))
                     }
                     if items.count > LanesOverview.cardLimit {
-                        Button { showAll() } label: {
-                            Text("Show all \(items.count)").frame(maxWidth: .infinity)
+                        Button { withAnimation(.easeOut(duration: 0.2)) { showsAll.toggle() } } label: {
+                            Text(showsAll ? "Show fewer" : "Show all \(items.count)").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(OutlineButtonStyle(height: 32))
                     } else if items.isEmpty {
-                        Text("Nothing here")
+                        Text(intent.emptyText)
                             .font(.system(size: 12))
                             .foregroundStyle(LaneTokens.tertiaryText)
                             .frame(maxWidth: .infinity, minHeight: 72)
@@ -116,12 +116,6 @@ private struct LaneColumn: View {
             .padding(-2)
         }
         .frame(width: LaneTokens.laneWidth)
-    }
-
-    private func showAll() {
-        state.category = category
-        state.listCategories = [category]
-        state.choose(.allInboxes)
     }
 }
 
@@ -173,8 +167,19 @@ struct LaneCard: View {
                     .foregroundStyle(LaneTokens.secondaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                if state.hasClaudeDraft(item) {
-                    DraftReadyTag().padding(.top, 8)
+                // Lanes sort by intent, so the card names its category unless the sidebar already narrows to one.
+                let showsCategory = state.showsLanes && state.category == nil && category != .other
+                if showsCategory || state.hasClaudeDraft(item) {
+                    HStack(spacing: 8) {
+                        if showsCategory {
+                            Label(category.title, systemImage: category.symbol)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(category.color)
+                                .labelStyle(.titleAndIcon)
+                        }
+                        if state.hasClaudeDraft(item) { DraftReadyTag() }
+                    }
+                    .padding(.top, 8)
                 }
             }
             .padding(.horizontal, 14)
