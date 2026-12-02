@@ -198,6 +198,7 @@ struct LaneListRow: View {
     let state: LanesState
     let item: MergedConversation
     var compact = false
+    @State private var isHovering = false
 
     private var hub: MailHub { state.hub }
     private var isSelected: Bool { state.inbox.selectedIDs.contains(item.key) }
@@ -250,6 +251,14 @@ struct LaneListRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            if isHovering {
+                HoverArchiveButton(state: state, item: item, background: isSelected ? LaneTokens.selectedCard : LaneTokens.panel,
+                                   coverWidth: 46)
+                    .padding(.trailing, 20)
+            }
+        }
+        .onHover { isHovering = $0 }
         .prefetchOnHover(hub, item.key)
         .contextMenu { LaneContextMenu(state: state, item: item) }
         .accessibilityElement(children: .combine)

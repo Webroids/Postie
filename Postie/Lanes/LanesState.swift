@@ -174,7 +174,10 @@ final class LanesState {
         guard item.conversation.isUnread, hub.mailbox == .inbox,
               let last = AutoDraftPolicy.lastReceived(in: item.conversation) else { return false }
         if ownAddresses().contains(last.senderEmail.lowercased()) { return false }
-        if AutoDraftPolicy.isAutomated(last.senderEmail) { return false }
+        // Mail relayed by a group ("'Meta' via Info") carries the group's address as sender,
+        // so the machine shows only in Reply-To or in Gmail's own Updates/Promotions tabs.
+        if AutoDraftPolicy.isAutomated(last.senderEmail) || AutoDraftPolicy.isAutomated(last.replyTo) { return false }
+        if !item.conversation.labelIDs.isDisjoint(with: AutoDraftPolicy.skippedLabels) { return false }
         // Tools mail is machines talking; invites are answered with Accept/Decline, not a reply.
         if category(item) == .tools { return false }
         return !isInvite(item)

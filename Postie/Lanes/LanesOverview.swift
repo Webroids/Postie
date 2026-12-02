@@ -193,6 +193,9 @@ struct LaneCard: View {
             .contentShape(RoundedRectangle(cornerRadius: LaneTokens.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            if isHovering { HoverArchiveButton(state: state, item: item, background: fill, coverWidth: 56).padding(.top, 8).padding(.trailing, 10) }
+        }
         .onHover { isHovering = $0 }
         .prefetchOnHover(state.hub, item.key)
         .contextMenu { LaneContextMenu(state: state, item: item) }
@@ -222,6 +225,39 @@ private struct PrefetchOnHover: ViewModifier {
                 guard !Task.isCancelled else { return }
                 hub.prefetch(key)
             }
+    }
+}
+
+/// Archives the mail in one click. Shown over the time while the pointer is on a card or row.
+struct HoverArchiveButton: View {
+    let state: LanesState
+    let item: MergedConversation
+    /// The card's or row's fill, so the button hides the time beneath it.
+    let background: Color
+    /// How wide a strip it blanks out, so a long time ("19 Nov") does not peek out beside it.
+    var coverWidth: CGFloat = 26
+    @State private var isHovering = false
+
+    var body: some View {
+        if state.hub.canArchive(item.key), !state.inbox.isRemoving(item.key) {
+            Button { state.inbox.remove(item.key, archiving: true) } label: {
+                Image(systemName: "archivebox")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(isHovering ? LaneTokens.primaryText : LaneTokens.secondaryText)
+                    .frame(width: 26, height: 24)
+                    .background(isHovering ? LaneTokens.cardHover : background,
+                                in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(LaneTokens.cardBorder))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isHovering = $0 }
+            .frame(width: coverWidth, alignment: .trailing)
+            .background(background)
+            .help("Archive")
+            .accessibilityLabel("Archive")
+            .transition(.opacity)
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The top bar on the grey surface: app icon, pill tabs, search, New and the avatar.
+/// The top bar on the grey surface: pill tabs, search, New and the avatar.
 /// The window's traffic lights sit to its left.
 struct LanesTopBar: View {
     @Bindable var state: LanesState
@@ -12,13 +12,6 @@ struct LanesTopBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "paperplane")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(LaneTokens.onInk)
-                .frame(width: 30, height: 30)
-                .background(LaneTokens.ink, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .accessibilityHidden(true)
-
             tabs
 
             Spacer(minLength: 12)
