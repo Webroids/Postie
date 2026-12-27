@@ -125,7 +125,13 @@ struct ClaudeConnectTests {
         #expect(draft.gmailThreadID == "t1")
         #expect(draft.recipient == "james@example.com")
         #expect(draft.html?.contains("gmail_signature") == true)
+        #expect(draft.cc.isEmpty)
+        #expect(draft.body.hasPrefix("Thursday works.\n\nOn "))
         #expect(mailbox.sent.isEmpty)
+
+        _ = try json(await call(connect, "create_draft", ["thread_id": "t1", "body": "Thursday works.", "cc": "anna@example.com"]))
+        #expect(mailbox.saved.last?.cc == "anna@example.com")
+        #expect(mailbox.saved.last?.gmailThreadID == "t1")
 
         let missing = await call(connect, "create_draft", ["body": "Hi"])
         #expect((missing["error"] as? String) == "Missing argument: to.")

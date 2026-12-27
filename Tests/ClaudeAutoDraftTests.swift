@@ -171,6 +171,11 @@ struct ClaudeDrafterTests {
         #expect(saved.accountID == "acct")
         #expect(saved.recipient == "james@example.com")
         #expect(saved.html?.contains("Thursday at 10 works.") == true)
+        #expect(saved.html?.contains("<div class=\"gmail_signature\">Alex</div>") == true)
+        #expect(saved.subject == "Re: Coffee on Thursday?")
+        #expect(saved.kind == .reply)
+        #expect(saved.body.hasPrefix("Hi James,\n\nThursday at 10 works.\n\nAlex\n\nOn "))
+        #expect(saved.body.hasSuffix("> Coffee on Thursday at 10?"))
 
         let record = try #require(drafter.readyDraft(threadID: "t1"))
         #expect(record.draftID == "draft-1")
