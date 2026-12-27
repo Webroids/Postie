@@ -4,7 +4,7 @@ import SwiftUI
 import os
 
 /// A Gmail thread ID is only unique within one account, so merged lists identify conversations by both.
-nonisolated struct ConversationKey: Hashable, Sendable {
+nonisolated struct ConversationKey: Hashable, Codable, Sendable {
     let accountID: String
     let threadID: String
 }
@@ -793,7 +793,8 @@ final class MailHub {
         guard let (item, attachments) = try await outbox.take(key.threadID, attachmentsTo: folder) else { return nil }
         return ComposeDraft(
             recipient: item.recipient, cc: item.cc, bcc: item.bcc, subject: item.subject, body: item.body, html: item.html,
-            attachments: attachments, gmailThreadID: item.threadID, gmailDraftID: item.draftID, accountID: item.accountID, kind: item.kind
+            attachments: attachments, gmailThreadID: item.threadID, gmailDraftID: item.draftID, accountID: item.accountID, kind: item.kind,
+            quotedMail: item.quotedMail
         )
     }
 
@@ -938,6 +939,10 @@ final class MailHub {
             accountID: key.accountID,
             kind: content.isReply ? .reply : content.subject.lowercased().hasPrefix("fwd:") ? .forward : .newMessage
         )
+        // Gmail keeps no note of a forward's source, and a reply alone in its thread was matched to no original.
+        let hasOriginal = conversation(for: key)?.messages.contains { !$0.labelIDs.contains("DRAFT") } == true
+        draft.quotedMail = content.isReply && hasOriginal
+            ? .thread(ConversationKey(accountID: key.accountID, threadID: content.ref.threadID)) : .unknown
         draft.updatedAt = message.date
         return draft
     }

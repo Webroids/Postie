@@ -84,14 +84,12 @@ nonisolated enum ClaudeWriter {
             .joined() + HTMLText.emptyLine
     }
 
-    /// Claude for a message in this thread, so excluded mail never goes to Claude from the composer either.
-    /// New messages and forwards belong to no thread: Claude gets only what the user typed.
+    /// Claude for this draft, so excluded mail never goes to Claude from the composer either. What counts is the mail the
+    /// draft quotes, not where it is sent: a forward starts a conversation of its own but still contains the original.
     @MainActor
     static func engine(for draft: ComposeDraft, gate: ClaudeMailGate,
                        labelsOfThread: (ConversationKey) async throws -> Set<String>) async throws -> any ClaudeEngine {
-        guard let accountID = draft.accountID, let threadID = draft.gmailThreadID else { return try await gate.engine(forThreads: []) }
-        let ids = try await labelsOfThread(ConversationKey(accountID: accountID, threadID: threadID))
-        return try await gate.engine(forThreads: [(accountID, ids)])
+        try await gate.engine(quoting: draft.quotes, labelsOfThread: labelsOfThread)
     }
 
     /// The same, with labels straight from Gmail.
