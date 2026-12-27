@@ -87,4 +87,12 @@ struct MailTriageTests {
         state.chooseOther(.trash)
         #expect(!state.needsReply(item))
     }
+
+    @Test func aReadyDraftAlwaysNeedsAReply() {
+        // Even for read mail in another folder: the draft is waiting for the user.
+        let triage = MailTriage(ownAddresses: [Self.me], isInbox: false)
+        let read = Self.item([Self.message(labels: ["INBOX"])]).conversation
+        #expect(triage.intent(read, category: .tools, hasDraft: true) == .needsReply)
+        #expect(triage.intent(read, category: .tools, hasDraft: false) == .info)
+    }
 }
