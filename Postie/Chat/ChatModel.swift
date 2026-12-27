@@ -12,12 +12,22 @@ final class ChatModel {
         var bubbles: [ChatBubble] = []
         /// The newest thread with the person; replies go there.
         var replyThread: (accountID: String, conversation: GmailConversation)?
+        /// Gmail label IDs of every thread the bubbles come from.
+        var labelIDs: [ConversationKey: Set<String>] = [:]
         var isLoading = false
         var error: String?
 
+        /// The threads whose mail a suggestion prompt repeats: the newest bubbles often come from several, and each
+        /// has to pass the gate. Nil when a thread's labels are not known.
+        var promptThreads: [(accountID: String, labelIDs: Set<String>)]? {
+            let keys = Set(bubbles.suffix(ChatSuggestionPrompt.bubbleCount).map { ConversationKey(accountID: $0.accountID, threadID: $0.threadID) })
+            let threads = keys.compactMap { key in labelIDs[key].map { (accountID: key.accountID, labelIDs: $0) } }
+            return threads.count == keys.count ? threads : nil
+        }
+
         static func == (lhs: Transcript, rhs: Transcript) -> Bool {
             lhs.bubbles == rhs.bubbles && lhs.replyThread?.conversation == rhs.replyThread?.conversation
-                && lhs.isLoading == rhs.isLoading && lhs.error == rhs.error
+                && lhs.labelIDs == rhs.labelIDs && lhs.isLoading == rhs.isLoading && lhs.error == rhs.error
         }
     }
 
@@ -33,7 +43,6 @@ final class ChatModel {
     @ObservationIgnored private let settings: ClaudeSettings
     @ObservationIgnored private var hub: MailHub?
     @ObservationIgnored private var apis: [String: GmailAPI] = [:]
-    @ObservationIgnored private var labels: [String: [GmailLabel]] = [:]
     @ObservationIgnored private let log = Logger(subsystem: "com.webroids.postie", category: "chat")
 
     init(settings: ClaudeSettings = .shared) {
@@ -84,6 +93,9 @@ final class ChatModel {
             let emails = Dictionary(uniqueKeysWithValues: accountIDs.compactMap { id in hub.email(for: id).map { (id, $0) } })
             transcript.bubbles = ChatTranscript.bubbles(from: threads, accountEmails: emails)
             transcript.replyThread = threads.max { $0.conversation.latestDate < $1.conversation.latestDate }
+            transcript.labelIDs = Dictionary(threads.map {
+                (ConversationKey(accountID: $0.accountID, threadID: $0.conversation.id), $0.conversation.labelIDs)
+            }, uniquingKeysWith: { first, _ in first })
             transcript.error = nil
             // What was just sent shows up in the history now.
             pending[person.address] = pending[person.address]?.filter { sent in
@@ -136,12 +148,11 @@ final class ChatModel {
 
     /// Three short replies Claude suggests for the newest message, when it is from the other person.
     func suggest(for person: ChatPerson) async {
-        guard settings.isReady, settings.replySuggestions,
+        guard settings.isReady, settings.replySuggestions, let accounts = hub?.accounts,
               let transcript = transcripts[person.address], let last = transcript.bubbles.last, !last.isMine,
-              suggestions[person.address]?.bubbleID != last.id else { return }
+              suggestions[person.address]?.bubbleID != last.id, let threads = transcript.promptThreads else { return }
         do {
-            let names = await labelNames(for: last, in: transcript)
-            let engine = try settings.client(forMailLabeled: names)
+            let engine = try await ClaudeMailGate(settings: settings, accounts: accounts).engine(forThreads: threads)
             let request = ClaudeRequest(system: [ChatSuggestionPrompt.system],
                                         user: ChatSuggestionPrompt.prompt(transcript.bubbles, name: person.displayName),
                                         effort: .low, schema: ChatSuggestionPrompt.schema, feature: .chatSuggestions)
@@ -153,15 +164,6 @@ final class ChatModel {
         } catch {
             log.error("No reply suggestions: \(error.localizedDescription, privacy: .public)")
         }
-    }
-
-    private func labelNames(for bubble: ChatBubble, in transcript: Transcript) async -> [String] {
-        guard let thread = transcript.replyThread, thread.conversation.id == bubble.threadID else { return [] }
-        if labels[bubble.accountID] == nil, let accounts = hub?.accounts {
-            let accountID = bubble.accountID
-            labels[accountID] = (try? await GmailLabelDirectory { try await accounts.accessToken(for: accountID) }.labels()) ?? []
-        }
-        return GmailLabelDirectory.names(for: thread.conversation.labelIDs, in: labels[bubble.accountID] ?? [])
     }
 }
 
@@ -182,7 +184,10 @@ nonisolated enum ChatSuggestionPrompt {
 
     struct Result: Decodable { let replies: [String] }
 
-    static func prompt(_ bubbles: [ChatBubble], name: String, count: Int = 8) -> String {
+    /// How many of the newest bubbles the prompt repeats.
+    static let bubbleCount = 8
+
+    static func prompt(_ bubbles: [ChatBubble], name: String, count: Int = bubbleCount) -> String {
         let transcript = bubbles.suffix(count).map { "\($0.isMine ? "User" : name): \($0.text.prefix(2000))" }.joined(separator: "\n\n")
         let theirs = bubbles.last { !$0.isMine }?.text ?? ""
         return transcript + "\n\nLanguage: " + ClaudeLanguage.instruction(for: [theirs, bubbles.last?.text ?? ""])

@@ -99,7 +99,7 @@ final class ClaudeDrafter {
 
     private func draft(in account: Account, mailbox: any AutoDraftMailbox, budget: Int) async throws -> Int {
         var budget = budget
-        var labelNames: [GmailLabel]?
+        let gate = ClaudeMailGate(settings: settings) { _ in try await mailbox.labels() }
         for summary in try await mailbox.inbox() where budget > 0 {
             guard AutoDraftPolicy.skipReason(summary, accountEmail: account.email) == nil,
                   let received = AutoDraftPolicy.lastReceived(in: summary) else { continue }
@@ -107,9 +107,7 @@ final class ClaudeDrafter {
             guard records[id] == nil else { continue }
 
             // Excluded labels are checked before anything about the mail leaves the Mac.
-            if labelNames == nil { labelNames = (try? await mailbox.labels()) ?? [] }
-            let names = GmailLabelDirectory.names(for: summary.labelIDs, in: labelNames ?? [])
-            guard settings.excludedLabel(in: names) == nil else { continue }
+            guard try await gate.allows(labelIDs: summary.labelIDs, accountID: account.id) else { continue }
 
             let sender = received.senderEmail.lowercased()
             if writtenTo[sender] == nil { writtenTo[sender] = try await mailbox.hasWrittenTo(sender) }
@@ -117,7 +115,7 @@ final class ClaudeDrafter {
 
             let conversation = try await mailbox.conversation(id: summary.id)
             guard AutoDraftPolicy.skipReason(conversation, accountEmail: account.email) == nil else { continue }
-            let engine = try settings.client(forMailLabeled: names)
+            let engine = try await gate.engine(forThreads: [(account.id, conversation.labelIDs)])
             budget -= 1
             let request = ClaudeRequest(
                 system: [AutoDraftPolicy.systemPrompt],

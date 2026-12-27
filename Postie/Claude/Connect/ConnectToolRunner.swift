@@ -35,6 +35,7 @@ nonisolated enum ConnectToolError: Error, LocalizedError, Equatable {
 final class ConnectToolRunner {
     private let settings: ClaudeSettings
     private let mailbox: (String?) throws -> any ConnectMailbox
+    /// Labels loaded for the current call. Started afresh with each one, so a label added in Gmail counts at once.
     private var labelCache: [String: [GmailLabel]] = [:]
 
     init(settings: ClaudeSettings = .shared, mailbox: @escaping (String?) throws -> any ConnectMailbox) {
@@ -44,6 +45,7 @@ final class ConnectToolRunner {
 
     func run(_ tool: ConnectTool, _ arguments: [String: Any]) async throws -> String {
         let box = try mailbox(arguments["account"] as? String)
+        labelCache = [:]
         switch tool {
         case .searchMail:
             let query = try string("query", in: arguments)
@@ -131,12 +133,19 @@ final class ConnectToolRunner {
     }
 
     private func labelNames(_ thread: GmailConversation, in box: any ConnectMailbox) async throws -> [String] {
-        if labelCache[box.accountEmail] == nil { labelCache[box.accountEmail] = try await box.labels() }
-        return GmailLabelDirectory.names(for: thread.labelIDs.sorted(), in: labelCache[box.accountEmail] ?? [])
+        GmailLabelDirectory.names(for: thread.labelIDs.sorted(), in: try await labels(of: box))
+    }
+
+    private func labels(of box: any ConnectMailbox) async throws -> [GmailLabel] {
+        if let loaded = labelCache[box.accountEmail] { return loaded }
+        let loaded = try await box.labels()
+        labelCache[box.accountEmail] = loaded
+        return loaded
     }
 
     private func isExcluded(_ thread: GmailConversation, in box: any ConnectMailbox) async throws -> Bool {
-        settings.excludedLabel(in: try await labelNames(thread, in: box)) != nil
+        let gate = ClaudeMailGate(settings: settings) { _ in try await self.labels(of: box) }
+        return try await !gate.allows(labelIDs: thread.labelIDs, accountID: box.accountEmail)
     }
 
     private func allowedThread(_ id: String, in box: any ConnectMailbox) async throws -> GmailConversation {

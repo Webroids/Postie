@@ -116,6 +116,15 @@ struct ClaudeConnectTests {
         #expect(messages.first?["body"] as? String == "Coffee on Thursday at 10?")
     }
 
+    @Test func aLabelAddedLaterIsExcludedAtOnce() async throws {
+        let (connect, mailbox, settings, _) = make()
+        mailbox.labelList = []
+        settings.addExcludedLabel("finance")
+        #expect(await call(connect, "read_thread", ["thread_id": "t1"])["ok"] as? Bool == true)
+        mailbox.labelList = [GmailLabel(id: "Label_9", name: "Finance", type: "user")]
+        #expect(await call(connect, "read_thread", ["thread_id": "t2"])["ok"] as? Bool == false)
+    }
+
     @Test func draftsAreRepliesWithSignatureAndNeverSent() async throws {
         let (connect, mailbox, _, _) = make()
         let result = try json(await call(connect, "create_draft", ["thread_id": "t1", "body": "Thursday works."]))

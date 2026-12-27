@@ -84,12 +84,13 @@ nonisolated enum ClaudeWriter {
             .joined() + HTMLText.emptyLine
     }
 
-    /// The labels of the thread a reply belongs to, so excluded mail never goes to Claude from the composer either.
+    /// Claude for a message in this thread, so excluded mail never goes to Claude from the composer either.
+    /// New messages and forwards belong to no thread: Claude gets only what the user typed.
     @MainActor
-    static func labelNames(accountID: String?, threadID: String?) async throws -> [String] {
-        guard let accountID, let threadID, let accounts = ClaudeDrafter.shared.mailHub?.accounts else { return [] }
-        let directory = GmailLabelDirectory { try await accounts.accessToken(for: accountID) }
-        let ids = try await directory.labelIDs(ofThread: threadID)
-        return GmailLabelDirectory.names(for: ids, in: try await directory.labels())
+    static func engine(accountID: String?, threadID: String?) async throws -> any ClaudeEngine {
+        guard let accountID, let threadID else { return try ClaudeSettings.shared.client(forMailLabeled: []) }
+        guard let accounts = ClaudeDrafter.shared.mailHub?.accounts else { throw GmailError.signInRequired }
+        let ids = try await GmailLabelDirectory { try await accounts.accessToken(for: accountID) }.labelIDs(ofThread: threadID)
+        return try await ClaudeMailGate(settings: .shared, accounts: accounts).engine(forThreads: [(accountID, ids)])
     }
 }

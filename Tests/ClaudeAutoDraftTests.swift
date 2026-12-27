@@ -82,6 +82,7 @@ struct AutoDraftPolicyTests {
 final class FakeAutoDraftMailbox: AutoDraftMailbox {
     var threads: [GmailConversation]
     var labelList: [GmailLabel] = []
+    var failsLabels = false
     var knownSenders: Set<String> = ["james@example.com"]
     var existingDrafts: Set<String> = []
     private(set) var saved: [ComposeDraft] = []
@@ -97,7 +98,10 @@ final class FakeAutoDraftMailbox: AutoDraftMailbox {
         fullFetches.append(id)
         return threads.first { $0.id == id }!
     }
-    func labels() async throws -> [GmailLabel] { labelList }
+    func labels() async throws -> [GmailLabel] {
+        if failsLabels { throw GmailError.http(503) }
+        return labelList
+    }
     func hasWrittenTo(_ address: String) async throws -> Bool {
         writtenToChecks.append(address)
         return knownSenders.contains(address)
@@ -212,6 +216,21 @@ struct ClaudeDrafterTests {
         #expect(engine.requests.isEmpty)
         #expect(mailbox.fullFetches.isEmpty)
         #expect(mailbox.writtenToChecks.isEmpty)
+    }
+
+    @Test func unknownLabelsStopThePassWhileLabelsAreExcluded() async {
+        let (drafter, mailbox, engine, settings) = make([fresh(labels: ["INBOX", "UNREAD", "Label_7"])])
+        settings.addExcludedLabel("finance")
+        mailbox.failsLabels = true
+        await drafter.runPass(accounts: [account])
+        #expect(engine.requests.isEmpty)
+        #expect(drafter.lastError != nil)
+
+        // Gmail answers again: the label turns out to be a harmless one, and the thread was not forgotten.
+        mailbox.failsLabels = false
+        mailbox.labelList = [GmailLabel(id: "Label_7", name: "Friends", type: "user")]
+        await drafter.runPass(accounts: [account])
+        #expect(engine.requests.count == 1)
     }
 
     @Test func limitsClaudeCallsPerPass() async {
