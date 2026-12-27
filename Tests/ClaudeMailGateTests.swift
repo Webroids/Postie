@@ -66,6 +66,24 @@ struct ClaudeMailGateTests {
         }
     }
 
+    @Test func aLabelCreatedAfterTheListWasLoadedIsLookedUpAgain() async throws {
+        let (gate, gmail) = make()
+        #expect(try await gate.allows(labelIDs: ["Label_1"], accountID: "a"))
+        // Someone creates a second excluded label in Gmail while the same piece of work is still running.
+        gmail.lists["a"]?.append(GmailLabel(id: "Label_77", name: "finance", type: "user"))
+        #expect(try await !gate.allows(labelIDs: ["INBOX", "Label_77"], accountID: "a"))
+        #expect(gmail.loads == ["a", "a"])
+    }
+
+    @Test func aLabelNobodyKnowsIsRefused() async throws {
+        let (gate, gmail) = make()
+        #expect(try await !gate.allows(labelIDs: ["INBOX", "Label_88"], accountID: "a"))
+        await #expect(throws: ClaudeError.self) { _ = try await gate.engine(forThreads: [("a", ["Label_88"])]) }
+        // Other mail still passes, and Gmail is not asked over and over.
+        #expect(try await gate.allows(labelIDs: ["INBOX", "Label_1"], accountID: "a"))
+        #expect(gmail.loads.count <= 2)
+    }
+
     @Test func givesNoClientWhileClaudeIsOff() async {
         let (gate, _) = make(enabled: false)
         await #expect(throws: ClaudeError.disabled) { _ = try await gate.engine(forThreads: []) }

@@ -5,7 +5,7 @@ import WebKit
 
 /// Loads the editor's real page in a real web view, as the composer does.
 @MainActor
-private final class EditorHarness: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+final class EditorHarness: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     let webView: EditorWebView
     private(set) var messages: [[String: Any]] = []
     private var readyContinuation: CheckedContinuation<Void, Never>?
