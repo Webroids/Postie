@@ -28,7 +28,7 @@ extension ComposeDraft {
 extension MailHub {
     /// Sends the text as a reply from the account that has the conversation, with that account's signature, through the outbox.
     func sendReply(_ text: String, to conversation: GmailConversation, accountID: String) async throws {
-        guard let email = email(for: accountID) else { throw GmailError.signInRequired }
+        guard let email = self.email(for: accountID) else { throw GmailError.signInRequired }
         try await send(.reply(text, to: conversation, accountID: accountID, accountEmail: email,
                               signatureHTML: await signature(for: accountID)))
     }
