@@ -61,9 +61,8 @@ struct AutoDraftPolicyTests {
 
     @MainActor
     @Test func replyPutsTextThenSignatureThenQuote() {
-        let thread = F.thread().presentation(includingBodies: true)
-        let base = ComposeDraft.reply(to: thread, accountEmail: F.me)
-        let draft = AutoDraftPolicy.reply("Hi James,\n\nThursday <10> works.", base: base, signatureHTML: "Alex")
+        let draft = ComposeDraft.reply("Hi James,\n\nThursday <10> works.", to: F.thread(), accountID: "acct", accountEmail: F.me,
+                                       signatureHTML: "Alex")
 
         let html = try! #require(draft.html)
         #expect(html.hasPrefix("<div>Hi James,</div><div><br></div><div>Thursday &lt;10&gt; works.</div>"))

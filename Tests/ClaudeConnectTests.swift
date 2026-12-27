@@ -5,6 +5,7 @@ import Testing
 /// Plays Gmail for the MCP tools.
 @MainActor
 final class FakeConnectMailbox: ConnectMailbox {
+    let accountID = "acct"
     let accountEmail = AutoDraftFixtures.me
     var threads: [GmailConversation]
     var labelList: [GmailLabel] = []
@@ -123,6 +124,7 @@ struct ClaudeConnectTests {
         #expect(result["sent"] as? Bool == false)
         let draft = try #require(mailbox.saved.first)
         #expect(draft.gmailThreadID == "t1")
+        #expect(draft.accountID == "acct")
         #expect(draft.recipient == "james@example.com")
         #expect(draft.html?.contains("gmail_signature") == true)
         #expect(draft.cc.isEmpty)

@@ -371,17 +371,13 @@ struct LanesThreadChatView: View {
 
     private func send() {
         let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !message.isEmpty, !isSending, let email = hub.email(for: key.accountID) else { return }
+        guard !message.isEmpty, !isSending, hub.email(for: key.accountID) != nil else { return }
         isSending = true
         sendError = nil
         Task {
             defer { isSending = false }
             do {
-                var base = ComposeDraft.reply(to: conversation.presentation(includingBodies: true), accountEmail: email)
-                base.accountID = key.accountID
-                base.gmailThreadID = key.threadID
-                let draft = AutoDraftPolicy.reply(message, base: base, signatureHTML: await hub.signature(for: key.accountID))
-                try await hub.send(draft)
+                try await hub.sendReply(message, to: conversation, accountID: key.accountID)
                 pending.append(ChatBubble(id: "pending-\(UUID().uuidString)", accountID: key.accountID, threadID: key.threadID,
                                           isMine: true, text: message, date: .now, isSending: true))
                 text = ""

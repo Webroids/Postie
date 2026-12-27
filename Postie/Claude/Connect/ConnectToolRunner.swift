@@ -2,6 +2,7 @@ import Foundation
 
 /// The Gmail side of the MCP tools, for one account.
 protocol ConnectMailbox {
+    var accountID: String { get }
     var accountEmail: String { get }
     func search(_ query: String, max: Int) async throws -> [GmailConversation]
     func inbox(max: Int) async throws -> [GmailConversation]
@@ -168,10 +169,10 @@ final class ConnectToolRunner {
         let signature = await box.signature()
         if let threadID = arguments["thread_id"] as? String, !threadID.isEmpty {
             let thread = try await allowedThread(threadID, in: box)
-            var base = ComposeDraft.reply(to: thread.presentation(includingBodies: true), accountEmail: box.accountEmail)
-            base.gmailThreadID = thread.id
-            if let cc = arguments["cc"] as? String { base.cc = cc }
-            return AutoDraftPolicy.reply(body, base: base, signatureHTML: signature)
+            var reply = ComposeDraft.reply(body, to: thread, accountID: box.accountID, accountEmail: box.accountEmail,
+                                           signatureHTML: signature)
+            if let cc = arguments["cc"] as? String { reply.cc = cc }
+            return reply
         }
         let to = try string("to", in: arguments)
         var draft = ComposeDraft(recipient: to, cc: arguments["cc"] as? String ?? "", subject: arguments["subject"] as? String ?? "")
@@ -191,7 +192,7 @@ final class ConnectToolRunner {
 /// The real thing: a GmailAPI of its own per account.
 final class GmailConnectMailbox: ConnectMailbox {
     let accountEmail: String
-    private let accountID: String
+    let accountID: String
     private let hub: MailHub
     private let api: GmailAPI
     private let drafts: GmailAutoDraftMailbox

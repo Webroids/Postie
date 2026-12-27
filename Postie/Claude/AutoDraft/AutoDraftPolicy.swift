@@ -110,23 +110,4 @@ nonisolated enum AutoDraftPolicy {
         }
         return kept.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
-
-    // MARK: Reply
-
-    /// Turns Claude's text into the reply Postie would have started: the text, then the signature, then the quote.
-    @MainActor
-    static func reply(_ text: String, base: ComposeDraft, signatureHTML: String?) -> ComposeDraft {
-        var draft = base
-        let paragraphs = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .components(separatedBy: "\n")
-            .map { $0.isEmpty ? HTMLText.emptyLine : "<div>\(HTMLText.escape($0))</div>" }
-            .joined()
-        let signature = signatureHTML.map { HTMLText.emptyLine + "<div class=\"gmail_signature\">\($0)</div>" } ?? ""
-        // `base.html` starts with an empty line for typing, followed by the quote.
-        let quote = (base.html ?? "").hasPrefix(HTMLText.emptyLine) ? String((base.html ?? "").dropFirst(HTMLText.emptyLine.count)) : (base.html ?? "")
-        draft.html = paragraphs + signature + HTMLText.emptyLine + quote
-        draft.ownText = text
-        draft.body = text + base.quote
-        return draft
-    }
 }
