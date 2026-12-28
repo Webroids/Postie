@@ -168,40 +168,15 @@ final class LanesState {
         ClaudeDrafter.shared.readyDraft(threadID: item.key.threadID) != nil
     }
 
-    /// Unread mail from a person (not a machine, not a calendar invite, not Tools) that the user has not answered yet, or that Claude drafted a reply for.
+    private var triage: MailTriage { MailTriage(ownAddresses: ownAddresses(), isInbox: hub.mailbox == .inbox) }
+
     func needsReply(_ item: MergedConversation) -> Bool {
-        if hasClaudeDraft(item) { return true }
-        guard item.conversation.isUnread, hub.mailbox == .inbox,
-              let last = AutoDraftPolicy.lastReceived(in: item.conversation) else { return false }
-        if ownAddresses().contains(last.senderEmail.lowercased()) { return false }
-        // Mail relayed by a group ("'Meta' via Info") carries the group's address as sender,
-        // so the machine shows only in Reply-To or in Gmail's own Updates/Promotions tabs.
-        if AutoDraftPolicy.isAutomated(last.senderEmail) || AutoDraftPolicy.isAutomated(last.replyTo) { return false }
-        if !item.conversation.labelIDs.isDisjoint(with: AutoDraftPolicy.skippedLabels) { return false }
-        // Tools mail is machines talking; invites are answered with Accept/Decline, not a reply.
-        if category(item) == .tools { return false }
-        return !isInvite(item)
+        triage.needsReply(item.conversation, category: category(item), hasDraft: hasClaudeDraft(item))
     }
 
-    private static let invitePrefixes = ["invitation:", "updated invitation:", "einladung:", "aktualisierte einladung:",
-                                         "accepted:", "declined:", "angenommen:", "abgelehnt:"]
-
-    /// A calendar invite or answer: it has an invite attached, or its subject says so (Google, Outlook).
-    func isInvite(_ item: MergedConversation) -> Bool {
-        if item.conversation.messages.contains(where: { !$0.calendarSources.isEmpty }) { return true }
-        let subject = item.conversation.subject.lowercased()
-        return Self.invitePrefixes.contains { subject.hasPrefix($0) }
-    }
-
-    /// Which Overview lane a conversation goes in. First match wins.
+    /// Which Overview lane a conversation goes in.
     func intent(_ item: MergedConversation) -> MailIntent {
-        if needsReply(item) { return .needsReply }
-        if let last = AutoDraftPolicy.lastReceived(in: item.conversation),
-           ownAddresses().contains(last.senderEmail.lowercased()) { return .waiting }
-        let category = category(item)
-        if category == .calendar || isInvite(item) { return .meetings }
-        if category == .finance { return .receipts }
-        return .info
+        triage.intent(item.conversation, category: category(item), hasDraft: hasClaudeDraft(item))
     }
 
     /// The Overview's mail: the visible Inbox, narrowed to the sidebar's category.
