@@ -46,6 +46,8 @@ struct ConversationListView: View {
                         MailThreadRow(thread: item.conversation.presentation(includingBodies: false, mailbox: hub.mailbox),
                                       isPending: model.isRemoving(item.key), textSize: textSize,
                                       accountEmail: hub.hasMultipleAccounts ? hub.email(for: item.key.accountID) : nil)
+                            // The native table keeps a row's height until its content is replaced.
+                            .id(textSize)
                             .tag(item.key)
                             .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
                             .listRowSeparator(.hidden)
