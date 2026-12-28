@@ -104,8 +104,7 @@ extension ClaudeWriter {
     /// Asks Claude and puts the answer into the editor in place of what the person wrote. ⌘Z undoes it.
     @MainActor
     static func rewrite(prompt: String, action: Action?, draft: ComposeDraft, controller: RichTextController) async throws {
-        let labels = try await labelNames(accountID: draft.accountID, threadID: draft.gmailThreadID)
-        let engine = try ClaudeSettings.shared.client(forMailLabeled: labels)
+        let engine = try await Self.engine(accountID: draft.accountID, threadID: draft.gmailThreadID)
         let result = try await engine.decode(Result.self, from: ClaudeRequest(
             system: [systemPrompt], user: prompt,
             effort: action == .grammar ? .low : .medium, schema: schema, feature: .write

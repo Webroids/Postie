@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The Claude switches from Settings > Claude, and the one place that decides whether Claude may run.
-/// Everything that sends mail content to Claude goes through `client(forMailLabeled:)`.
+/// Features that send mail content get their client from `ClaudeMailGate`, which checks the excluded labels first.
 @Observable
 final class ClaudeSettings {
     enum Key {

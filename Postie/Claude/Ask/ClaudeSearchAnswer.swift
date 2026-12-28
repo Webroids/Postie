@@ -48,14 +48,13 @@ final class ClaudeAskModel {
             state = .working(String(localized: "Reading \(Self.threadLimit) threads…"))
             var threads: [(key: ConversationKey, conversation: GmailConversation)] = []
             var leftOut = 0
-            var names: Set<String> = []
+            let gate = ClaudeMailGate(settings: settings, accounts: hub.accounts)
             for session in hub.sessions {
                 let accountID = session.id
                 let accounts = hub.accounts
                 let token: @MainActor @Sendable () async throws -> String = { try await accounts.accessToken(for: accountID) }
                 let api = GmailAPI(accessToken: token)
                 let ids = try await GmailThreadIDSearch(accessToken: token).ids(matching: query, limit: Self.threadLimit)
-                let labels = (try? await GmailLabelDirectory(accessToken: token).labels()) ?? []
                 let loaded = try await withThrowingTaskGroup(of: GmailConversation.self) { group in
                     for id in ids { group.addTask { try await api.conversation(id: id) } }
                     var all: [GmailConversation] = []
@@ -63,10 +62,8 @@ final class ClaudeAskModel {
                     return all
                 }
                 for conversation in loaded {
-                    let threadNames = GmailLabelDirectory.names(for: conversation.labelIDs, in: labels)
                     // Mail with an excluded label never goes to Claude.
-                    if settings.excludedLabel(in: threadNames) != nil { leftOut += 1; continue }
-                    names.formUnion(threadNames)
+                    guard try await gate.allows(labelIDs: conversation.labelIDs, accountID: accountID) else { leftOut += 1; continue }
                     threads.append((ConversationKey(accountID: accountID, threadID: conversation.id), conversation))
                 }
             }
@@ -80,7 +77,7 @@ final class ClaudeAskModel {
 
             state = .working(String(localized: "Writing the answer…"))
             let (prompt, sources) = ClaudeAsk.answerPrompt(question: question, threads: threads)
-            let engine = try settings.client(forMailLabeled: names)
+            let engine = try await gate.engine(forThreads: threads.map { ($0.key.accountID, $0.conversation.labelIDs) })
             let answer = try await engine.decode(ClaudeAsk.AnswerResult.self, from: ClaudeRequest(
                 system: [ClaudeAsk.answerSystemPrompt], user: prompt, effort: .medium, schema: ClaudeAsk.answerSchema, feature: .askAnswer
             )).answer.trimmingCharacters(in: .whitespacesAndNewlines)
