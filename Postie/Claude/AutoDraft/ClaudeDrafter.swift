@@ -134,10 +134,8 @@ final class ClaudeDrafter {
                 remember(account: account, threadID: summary.id, messageID: received.id, state: .noReplyNeeded, reason: decision.reason)
                 continue
             }
-            var base = ComposeDraft.reply(to: conversation.presentation(includingBodies: true), accountEmail: account.email)
-            base.accountID = account.id
-            base.gmailThreadID = conversation.id
-            let reply = AutoDraftPolicy.reply(text, base: base, signatureHTML: await mailbox.signature())
+            let reply = ComposeDraft.reply(text, to: conversation, accountID: account.id, accountEmail: account.email,
+                                           signatureHTML: await mailbox.signature())
             let ref = try await mailbox.saveDraft(reply)
             let record = ClaudeDraftRecord(accountID: account.id, threadID: summary.id, messageID: received.id, state: .ready,
                                            draftID: ref.id, draftMessageID: ref.messageID, text: text, reason: decision.reason, createdAt: .now)

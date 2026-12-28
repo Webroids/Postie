@@ -124,12 +124,8 @@ final class ChatModel {
     func send(_ text: String, to person: ChatPerson) async throws {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let hub, let thread = transcripts[person.address]?.replyThread,
-              let email = hub.email(for: thread.accountID) else { return }
-        var base = ComposeDraft.reply(to: thread.conversation.presentation(includingBodies: true), accountEmail: email)
-        base.accountID = thread.accountID
-        base.gmailThreadID = thread.conversation.id
-        let draft = AutoDraftPolicy.reply(trimmed, base: base, signatureHTML: await hub.signature(for: thread.accountID))
-        try await hub.send(draft)
+              hub.email(for: thread.accountID) != nil else { return }
+        try await hub.sendReply(trimmed, to: thread.conversation, accountID: thread.accountID)
         pending[person.address, default: []].append(ChatBubble(
             id: "pending-\(UUID().uuidString)", accountID: thread.accountID, threadID: thread.conversation.id,
             isMine: true, text: trimmed, date: .now, isSending: true

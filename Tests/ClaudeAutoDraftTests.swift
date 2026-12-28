@@ -61,9 +61,8 @@ struct AutoDraftPolicyTests {
 
     @MainActor
     @Test func replyPutsTextThenSignatureThenQuote() {
-        let thread = F.thread().presentation(includingBodies: true)
-        let base = ComposeDraft.reply(to: thread, accountEmail: F.me)
-        let draft = AutoDraftPolicy.reply("Hi James,\n\nThursday <10> works.", base: base, signatureHTML: "Alex")
+        let draft = ComposeDraft.reply("Hi James,\n\nThursday <10> works.", to: F.thread(), accountID: "acct", accountEmail: F.me,
+                                       signatureHTML: "Alex")
 
         let html = try! #require(draft.html)
         #expect(html.hasPrefix("<div>Hi James,</div><div><br></div><div>Thursday &lt;10&gt; works.</div>"))
@@ -175,6 +174,11 @@ struct ClaudeDrafterTests {
         #expect(saved.accountID == "acct")
         #expect(saved.recipient == "james@example.com")
         #expect(saved.html?.contains("Thursday at 10 works.") == true)
+        #expect(saved.html?.contains("<div class=\"gmail_signature\">Alex</div>") == true)
+        #expect(saved.subject == "Re: Coffee on Thursday?")
+        #expect(saved.kind == .reply)
+        #expect(saved.body.hasPrefix("Hi James,\n\nThursday at 10 works.\n\nAlex\n\nOn "))
+        #expect(saved.body.hasSuffix("> Coffee on Thursday at 10?"))
 
         let record = try #require(drafter.readyDraft(threadID: "t1"))
         #expect(record.draftID == "draft-1")
