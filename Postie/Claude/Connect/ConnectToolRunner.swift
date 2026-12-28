@@ -37,6 +37,7 @@ final class ConnectToolRunner {
     private let mailbox: (String?) throws -> any ConnectMailbox
     /// Labels loaded for the current call. Started afresh with each one, so a label added in Gmail counts at once.
     private var labelCache: [String: [GmailLabel]] = [:]
+    private var gates: [String: ClaudeMailGate] = [:]
 
     init(settings: ClaudeSettings = .shared, mailbox: @escaping (String?) throws -> any ConnectMailbox) {
         self.settings = settings
@@ -46,6 +47,7 @@ final class ConnectToolRunner {
     func run(_ tool: ConnectTool, _ arguments: [String: Any]) async throws -> String {
         let box = try mailbox(arguments["account"] as? String)
         labelCache = [:]
+        gates = [:]
         switch tool {
         case .searchMail:
             let query = try string("query", in: arguments)
@@ -144,7 +146,12 @@ final class ConnectToolRunner {
     }
 
     private func isExcluded(_ thread: GmailConversation, in box: any ConnectMailbox) async throws -> Bool {
-        let gate = ClaudeMailGate(settings: settings) { _ in try await self.labels(of: box) }
+        let gate = gates[box.accountEmail] ?? ClaudeMailGate(settings: settings) { [weak self] _ in
+            let loaded = try await box.labels()
+            self?.labelCache[box.accountEmail] = loaded
+            return loaded
+        }
+        gates[box.accountEmail] = gate
         return try await !gate.allows(labelIDs: thread.labelIDs, accountID: box.accountEmail)
     }
 

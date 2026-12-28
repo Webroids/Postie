@@ -108,6 +108,8 @@ struct ComposeDraft: Identifiable, Equatable, Hashable, Codable {
     /// The Gmail account the message is sent from.
     var accountID: String?
     var kind: ComposeKind = .newMessage
+    /// The mail this draft was started from. Nil when it was not recorded; read `quotes` instead.
+    var quotedMail: QuotedMail?
     var updatedAt = Date()
 
     /// What the person wrote, without the quoted original.

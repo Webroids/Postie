@@ -97,6 +97,8 @@ nonisolated enum ClaudeError: Error, Equatable, LocalizedError {
     case missingAPIKey
     /// The mail carries a label the user excluded from Claude.
     case excludedLabel(String)
+    /// Some labels are excluded, and nobody can say whether this mail carries one of them.
+    case unknownLabels
     case refused(category: String?)
     /// Hit max_tokens; the partial text is not a finished answer.
     case truncated(partial: String)
@@ -116,6 +118,7 @@ nonisolated enum ClaudeError: Error, Equatable, LocalizedError {
         case .disabled: String(localized: "Claude is turned off in Settings.")
         case .missingAPIKey: String(localized: "Add your Claude API key in Settings > Claude.")
         case .excludedLabel(let label): String(localized: "Mail labeled “\(label)” is never sent to Claude.")
+        case .unknownLabels: String(localized: "Postie cannot tell whether this text contains mail with a label you excluded from Claude, so nothing was sent.")
         case .refused: String(localized: "Claude declined this request.")
         case .truncated: String(localized: "Claude’s answer was cut off.")
         case .invalidRequest(let message): String(localized: "Claude could not process the request: \(message)")

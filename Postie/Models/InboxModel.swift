@@ -316,7 +316,7 @@ final class InboxModel {
     var canCompose: Bool { !hub.sendingAccounts.isEmpty }
 
     func newMessage() {
-        composer = ComposeDraft(accountID: hub.defaultSendingAccount?.id)
+        composer = ComposeDraft(accountID: hub.defaultSendingAccount?.id, quotedMail: .nothing)
     }
 
     func respond(_ kind: ComposeKind) {
@@ -328,6 +328,7 @@ final class InboxModel {
             : ComposeDraft.reply(to: thread, accountEmail: accountEmail, allRecipients: kind == .replyAll)
         draft.accountID = key.accountID
         draft.gmailThreadID = kind == .forward ? nil : key.threadID
+        draft.quotedMail = .thread(key)
         composer = draft
     }
 

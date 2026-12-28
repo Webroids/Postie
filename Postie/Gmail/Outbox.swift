@@ -32,6 +32,7 @@ nonisolated struct OutboxItem: Codable, Identifiable, Equatable, Sendable {
     var draftID: String?
     var kind: ComposeKind
     var attachments: [Attachment] = []
+    var quotedMail: QuotedMail?
 }
 
 /// The outbox on disk: one folder per message with its `item.json` and attachment files.
@@ -198,7 +199,8 @@ final class Outbox {
             cc: draft.cc.trimmingCharacters(in: .whitespacesAndNewlines),
             bcc: draft.bcc.trimmingCharacters(in: .whitespacesAndNewlines),
             subject: draft.subject, body: draft.body, html: draft.html, threadID: draft.gmailThreadID,
-            draftID: draft.gmailDraftID, kind: draft.kind, attachments: attachments
+            draftID: draft.gmailDraftID, kind: draft.kind, attachments: attachments,
+            quotedMail: draft.quotedMail
         )
         try await store.add(item, copying: files)
         items.append(item)

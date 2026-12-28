@@ -84,13 +84,23 @@ nonisolated enum ClaudeWriter {
             .joined() + HTMLText.emptyLine
     }
 
-    /// Claude for a message in this thread, so excluded mail never goes to Claude from the composer either.
-    /// New messages and forwards belong to no thread: Claude gets only what the user typed.
+    /// Claude for this draft, so excluded mail never goes to Claude from the composer either. What counts is the mail the
+    /// draft quotes, not where it is sent: a forward starts a conversation of its own but still contains the original.
     @MainActor
-    static func engine(accountID: String?, threadID: String?) async throws -> any ClaudeEngine {
-        guard let accountID, let threadID else { return try ClaudeSettings.shared.client(forMailLabeled: []) }
-        guard let accounts = ClaudeDrafter.shared.mailHub?.accounts else { throw GmailError.signInRequired }
-        let ids = try await GmailLabelDirectory { try await accounts.accessToken(for: accountID) }.labelIDs(ofThread: threadID)
-        return try await ClaudeMailGate(settings: .shared, accounts: accounts).engine(forThreads: [(accountID, ids)])
+    static func engine(for draft: ComposeDraft, gate: ClaudeMailGate,
+                       labelsOfThread: (ConversationKey) async throws -> Set<String>) async throws -> any ClaudeEngine {
+        try await gate.engine(quoting: draft.quotes, labelsOfThread: labelsOfThread)
+    }
+
+    /// The same, with labels straight from Gmail.
+    @MainActor
+    static func engine(for draft: ComposeDraft) async throws -> any ClaudeEngine {
+        let accounts = ClaudeDrafter.shared.mailHub?.accounts
+        func directory(_ accountID: String) throws -> GmailLabelDirectory {
+            guard let accounts else { throw GmailError.signInRequired }
+            return GmailLabelDirectory { try await accounts.accessToken(for: accountID) }
+        }
+        let gate = ClaudeMailGate(settings: .shared) { try await directory($0).labels() }
+        return try await engine(for: draft, gate: gate) { try await directory($0.accountID).labelIDs(ofThread: $0.threadID) }
     }
 }
