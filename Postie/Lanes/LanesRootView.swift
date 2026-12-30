@@ -27,7 +27,7 @@ struct LanesRootView: View {
         self.previewScreen = previewScreen
         #if DEBUG
         // The benchmark opens real mail; it must never mark any of it as read.
-        let model = LanesBenchmark.isOn ? InboxModel(hub: hub, autoReadDelay: { throw CancellationError() }) : InboxModel(hub: hub)
+        let model = LanesBenchmark.opensMailItself ? InboxModel(hub: hub, autoReadDelay: { throw CancellationError() }) : InboxModel(hub: hub)
         #else
         let model = InboxModel(hub: hub)
         #endif
@@ -88,6 +88,7 @@ struct LanesRootView: View {
             showPreviewScreen()
             #if DEBUG
             if LanesBenchmark.isOn { await LanesBenchmark.run(state) }
+            await LanesBenchmark.openRequestedThread(state)
             #endif
         }
         .task(id: model.searchRequest) {

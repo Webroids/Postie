@@ -14,6 +14,8 @@ enum LanesBenchmark {
     }()
 
     static let isOn = ProcessInfo.processInfo.arguments.contains("-PostieBenchmark")
+    /// Debug runs that open real mail on their own must not mark it read.
+    static let opensMailItself = isOn || ProcessInfo.processInfo.arguments.contains("-PostieOpenThread")
 
     /// Seconds since the process started.
     static func uptime() -> Double {
@@ -33,6 +35,21 @@ enum LanesBenchmark {
     static func log(_ text: String) {
         print("BENCH " + text)
         fflush(stdout)
+    }
+
+    /// -PostieOpenThread <Gmail thread ID>: opens that conversation once it is listed, to check how a real mail looks.
+    static func openRequestedThread(_ state: LanesState) async {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "-PostieOpenThread"), arguments.indices.contains(index + 1) else { return }
+        let id = arguments[index + 1]
+        for _ in 0..<600 {
+            if let item = state.hub.conversations.first(where: { $0.key.threadID == id }) {
+                state.choose(.allInboxes)
+                state.open(item.key)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     static func run(_ state: LanesState) async {

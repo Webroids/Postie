@@ -145,6 +145,15 @@ actor GmailCache {
         migrator.registerMigration("calendar-v3") { db in
             try db.execute(sql: "ALTER TABLE messages ADD COLUMN calendarSources BLOB")
         }
+        // Bodies decoded before Postie read Gmail's UTF-8 text correctly show "Ã¶" for "ö".
+        // Forget them so they download again; the rest of each message stays.
+        migrator.registerMigration("charset-redownload-v4") { db in
+            try db.execute(sql: """
+                UPDATE messages SET body = NULL, htmlBody = NULL, bodyLoaded = 0
+                WHERE (body LIKE '%Ã%' OR htmlBody LIKE '%Ã%') AND id NOT IN (
+                    SELECT messageID FROM messageLabels WHERE labelID = 'DRAFT')
+                """)
+        }
         try migrator.migrate(database)
     }
 

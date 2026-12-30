@@ -216,13 +216,25 @@ nonisolated enum GmailText {
     }
 
     static func decode(_ data: Data, charset: String) -> String? {
-        switch charset.lowercased() {
-        case "iso-8859-1", "latin1": String(data: data, encoding: .isoLatin1)
-        case "windows-1252": String(data: data, encoding: .windowsCP1252)
-        case "us-ascii", "ascii": String(data: data, encoding: .ascii)
-        case "utf-16": String(data: data, encoding: .utf16)
-        case "utf-8", "utf8", "": String(data: data, encoding: .utf8)
-        default: nil
+        let name = charset.lowercased()
+        // Gmail can serve a text part as UTF-8 although its header still names a single-byte charset such as
+        // iso-8859-1 (Outlook mail). Decoding those bytes as Latin-1 gave "KÃ¶nntest". Genuine Latin-1 text
+        // with umlauts is never valid UTF-8, so valid UTF-8 with non-ASCII bytes means UTF-8.
+        if name != "utf-16", data.contains(where: { $0 >= 0x80 }), let text = String(data: data, encoding: .utf8) {
+            return text
+        }
+        switch name {
+        case "iso-8859-1", "latin1": return String(data: data, encoding: .isoLatin1)
+        case "windows-1252": return String(data: data, encoding: .windowsCP1252)
+        case "us-ascii", "ascii": return String(data: data, encoding: .ascii) ?? String(data: data, encoding: .windowsCP1252)
+        case "utf-16": return String(data: data, encoding: .utf16)
+        // Declared UTF-8 but not valid: most likely Windows-1252; better than dropping the text.
+        case "utf-8", "utf8", "": return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252)
+        default:
+            // Any other IANA name macOS knows, such as iso-8859-15 or windows-1250.
+            let encoding = CFStringConvertIANACharSetNameToEncoding(name as CFString)
+            guard encoding != kCFStringEncodingInvalidId else { return nil }
+            return String(data: data, encoding: String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding)))
         }
     }
 
